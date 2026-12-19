@@ -5,7 +5,7 @@ import os
 from sites_spec import SITES, RAW_ROADS, RAIL_INIT, RAIL_DELTAS, rail_key
 from build_atlas import CHINA_LONLAT, TAIWAN_LONLAT, HAINAN_LONLAT, CONTEXT_POLYS, MOUNTAINS, W as ATLAS_W, H as ATLAS_H
 
-APP_VERSION = "1.0"
+APP_VERSION = "2.0"
 ROOT = os.path.dirname(os.path.abspath(__file__))
 
 FACTIONS = {
@@ -44,59 +44,55 @@ SYSTEMS = {
     "租界驻军制": {"tax": 1.20, "reserve": 0.80, "upkeep": 1.08, "nat_delta": -2, "ind_cost": 0.90, "desc": "外洋贸易与军械齐备，本土动员受限，易激民气反弹"},
 }
 
-TECHS = [
-    # 军制战术
-    {"id": "T_MIL1", "branch": "军制战术", "tier": 1, "name": "黄埔操典与步兵协同", "cost": 35, "req": None,     "desc": "整训经验获取+35%，全军野战战力+6%"},
-    {"id": "T_MIL2", "branch": "军制战术", "tier": 2, "name": "重机枪与迫击炮国产化", "cost": 55, "req": "T_MIL1", "desc": "重机枪连与迫击炮营换装费-30%、配额+4，守城战力+10%"},
-    {"id": "T_MIL3", "branch": "军制战术", "tier": 3, "name": "调整师编制与师属山野炮", "cost": 80, "req": "T_MIL2", "desc": "晋升调整师熟练门槛降至36，山野炮兵营攻坚+15%，5v5正面协同+8%"},
-    {"id": "T_MIL4", "branch": "军制战术", "tier": 4, "name": "摩托化教导师与装甲战术", "cost": 110,"req": "T_MIL3", "desc": "解锁4阶教导师（14,000人·3加装槽），铁甲汽车队突击战力+20%"},
-    # 实业兵工
-    {"id": "T_IND1", "branch": "实业兵工", "tier": 1, "name": "新式纺织与轻工振兴", "cost": 35, "req": None,     "desc": "工商统税+12%，兴办实业费用-12%"},
-    {"id": "T_IND2", "branch": "实业兵工", "tier": 2, "name": "侯氏制碱与近代煤化", "cost": 55, "req": "T_IND1", "desc": "军工产能+4，煤矿与矿产重镇每季额外增收+450银元"},
-    {"id": "T_IND3", "branch": "实业兵工", "tier": 3, "name": "兵工署制式化量产",   "cost": 80, "req": "T_IND2", "desc": "兵工厂军工产能翻倍，所有战术加装槽配额上限+50%"},
-    {"id": "T_IND4", "branch": "实业兵工", "tier": 4, "name": "资源委员会重工体系", "cost": 110,"req": "T_IND3", "desc": "III级实业城每季+800银元与+3科研，可自主仿制已解锁外械（配额+3）"},
-    # 交通工程
-    {"id": "T_TRA1", "branch": "交通工程", "tier": 1, "name": "詹凌铁道测绘标准",   "cost": 35, "req": None,     "desc": "解锁任意陆路铺设1级单线铁路，全部筑路费用-15%"},
-    {"id": "T_TRA2", "branch": "交通工程", "tier": 2, "name": "标准轨距与机车修造", "cost": 55, "req": "T_TRA1", "desc": "解锁扩建2级标准干线（支持本方2级铁道单季跨2城战略转运）"},
-    {"id": "T_TRA3", "branch": "交通工程", "tier": 3, "name": "钢梁大桥与复线调度", "cost": 80, "req": "T_TRA2", "desc": "解锁3级复线动脉（支持跨3城战略转运，每段3级铁路货运+650银元）"},
-    {"id": "T_TRA4", "branch": "交通工程", "tier": 4, "name": "永备国防工事学",     "cost": 95, "req": "T_TRA2", "desc": "城防工事上限升至4级，每级工事额外+4%城防加成"},
+PROJECTS = [
+    # 兵工军制
+    {"id": "P_ARSENAL",  "branch": "兵工军制", "name": "扩建汉阳/巩县兵工厂", "cost": 2600, "dur": 2, "reqText": "需控有 1 座实业≥2 或兵工厂城池", "desc": "常规军械季产 +45%，并解锁自产重炮/外械 +4/季"},
+    {"id": "P_ACADEMY",  "branch": "兵工军制", "name": "陆大与黄埔教导班",   "cost": 2400, "dur": 2, "reqText": "无前置，军系态度≥40更稳",       "desc": "新军初始熟练 +14，整训效率翻倍，解锁 4 阶教导师"},
+    {"id": "P_GERMAN",   "branch": "兵工军制", "name": "聘请德国军事顾问团",   "cost": 3200, "dur": 2, "reqText": "需对德友好 ≥20",                "desc": "立得重炮/外械 +18，解锁【德械】精锐，野战与攻城 +12%"},
+    {"id": "P_ALLIED",   "branch": "兵工军制", "name": "美苏军援与机械化整备", "cost": 3800, "dur": 3, "reqText": "需对美/苏友好≥30 且年≥1934 或已成兵工厂", "desc": "立得重炮/外械 +28，解锁【美/苏械】，野战突击 +16%"},
+    # 实业交通
+    {"id": "P_LIGHTIND", "branch": "实业交通", "name": "实业振兴与轻重工统筹", "cost": 2400, "dur": 2, "reqText": "无前置",                        "desc": "工商税 +14%，常规军械季产 +25%，实业升级费 -15%"},
+    {"id": "P_RAILWAY",  "branch": "实业交通", "name": "干线铁道会办工程",     "cost": 2800, "dur": 2, "reqText": "无前置",                        "desc": "解锁 2–3 级铁路与跨 2–3 城战略铁运，筑路费 -20%"},
+    {"id": "P_FORT",     "branch": "实业交通", "name": "国防永备工事与坚城防御", "cost": 2600, "dur": 2, "reqText": "无前置",                        "desc": "城防工事上限升至 4 级，守城 +15%，敌强攻损耗 +20%"},
+    {"id": "P_INLAND",   "branch": "实业交通", "name": "战时工矿内迁计划",     "cost": 3200, "dur": 2, "reqText": "需控 ≥3 城或年 ≥1937",          "desc": "后方至多 2 城实业 +1，重炮/外械季产额外 +4"},
     # 政训财经
-    {"id": "T_POL1", "branch": "政训财经", "tier": 1, "name": "废两改元与中央金库", "cost": 35, "req": None,     "desc": "地方自治度税赋截留降低20%，每季通胀自然回落+2%"},
-    {"id": "T_POL2", "branch": "政训财经", "tier": 2, "name": "法币改革与关税自主", "cost": 55, "req": "T_POL1", "desc": "解锁【法币统制】币制，海关与商埠关税收入+25%"},
-    {"id": "T_POL3", "branch": "政训财经", "tier": 3, "name": "行政干校与保甲整编", "cost": 75, "req": "T_POL1", "desc": "削藩整编费降至1,300银元且效果+8%，异派自然离心减半"},
-    {"id": "T_POL4", "branch": "政训财经", "tier": 4, "name": "全民国防总动员体制", "cost": 105,"req": "T_POL3", "desc": "部队编制总上限由25支升至30支，全境兵役补充+30%"},
+    {"id": "P_BANK",     "branch": "政训财经", "name": "中央银行与法币改革",   "cost": 3000, "dur": 2, "reqText": "需控商埠/都城且财团(或核心商派)态度≥45", "desc": "解锁【法币统制】，商税关税 +20%，通胀自然回落加速"},
+    {"id": "P_UNIFY",    "branch": "政训财经", "name": "全国编遣与军政统筹",   "cost": 2600, "dur": 2, "reqText": "无前置",                        "desc": "削藩整编费 -30%，自治每季多降 2%，派系离心减半"},
+    {"id": "P_MOBILIZE", "branch": "政训财经", "name": "全民抗战总动员体制",   "cost": 2800, "dur": 2, "reqText": "需民气 ≥60",                    "desc": "兵役恢复 +35%，部队上限 25→30，本土/失地士气 +10%"},
+    {"id": "P_DIPLO",    "branch": "政训财经", "name": "新约外交与国际宣传",   "cost": 2200, "dur": 2, "reqText": "无前置",                        "desc": "列强购械费 -25%，每季法统 +2，外援贷款额度提升"},
 ]
+TECHS = PROJECTS
 
 POLICIES = {
     "regime": {
         "label": "党政体制",
         "options": {
-            "军政戒严": {"desc": "战时集权控军，稳定+1/季、战力+4%，民气-1/季、科研-2", "nat": -1, "stab": 1, "legit": 0, "tax": 1.00, "res": 1.05, "rp": -2, "atk": 0.04, "auto": -1},
-            "训政集权": {"desc": "中枢统筹税权与党务，法统+1/季、自治每季加速消退", "nat": 0, "stab": 0, "legit": 1, "tax": 1.06, "res": 1.00, "rp": 1, "atk": 0.0, "auto": -2},
-            "宪政筹备": {"desc": "开放议政广纳贤才，民气+1/季、科研+4、拥戴更稳", "nat": 1, "stab": 1, "legit": 1, "tax": 0.96, "res": 0.98, "rp": 4, "atk": 0.0, "auto": 0},
+            "军政戒严": {"desc": "战时集权控军，稳定+1/季、战力+4%，民气-1/季", "nat": -1, "stab": 1, "legit": 0, "tax": 1.00, "res": 1.05, "rp": -1, "atk": 0.04, "auto": -1, "cliqueDelta": {"mil": 6, "left": -8, "elder": -2, "fin": 2, "local": -6}},
+            "训政集权": {"desc": "中枢统筹税权与党务，法统+1/季、自治每季加速消退", "nat": 0, "stab": 0, "legit": 1, "tax": 1.06, "res": 1.00, "rp": 1, "atk": 0.0, "auto": -2, "cliqueDelta": {"mil": 2, "left": 0, "elder": 4, "fin": 3, "local": -4}},
+            "宪政筹备": {"desc": "开放议政广纳贤才，民气+1/季、拥戴更稳，税赋略降", "nat": 1, "stab": 1, "legit": 1, "tax": 0.96, "res": 0.98, "rp": 3, "atk": 0.0, "auto": 0, "cliqueDelta": {"mil": -3, "left": 6, "elder": 5, "fin": 2, "local": 4}},
         },
     },
     "land": {
         "label": "土地民生",
         "options": {
-            "维持旧赋": {"desc": "沿袭旧绅包税，短期财政稳妥，民气与兵役偏弱", "nat": 0, "stab": 0, "legit": 0, "tax": 1.05, "res": 0.95, "rp": 0, "atk": 0.0, "auto": 0},
-            "二五减租": {"desc": "体恤农工减免租息，民气+1/季、兵役+15%，田赋略降", "nat": 1, "stab": 1, "legit": 0, "tax": 0.92, "res": 1.15, "rp": 0, "atk": 0.0, "auto": -1},
-            "清丈田赋": {"desc": "重划地籍杜绝隐田，田赋+16%，易引绅豪不满稳定-1/季", "nat": 0, "stab": -1, "legit": 0, "tax": 1.16, "res": 0.96, "rp": 0, "atk": 0.0, "auto": -1},
+            "维持旧赋": {"desc": "沿袭旧绅包税，短期财政稳妥，民气与兵役偏弱", "nat": 0, "stab": 0, "legit": 0, "tax": 1.05, "res": 0.95, "rp": 0, "atk": 0.0, "auto": 0, "cliqueDelta": {"mil": 0, "left": -6, "elder": 4, "fin": 4, "local": 3}},
+            "二五减租": {"desc": "体恤农工减免租息，民气+1/季、兵役+15%，田赋略降", "nat": 1, "stab": 1, "legit": 0, "tax": 0.92, "res": 1.15, "rp": 0, "atk": 0.0, "auto": -1, "cliqueDelta": {"mil": 2, "left": 10, "elder": -4, "fin": -6, "local": -3}},
+            "清丈田赋": {"desc": "重划地籍杜绝隐田，田赋+16%，易引地方绅豪不满", "nat": 0, "stab": -1, "legit": 0, "tax": 1.16, "res": 0.96, "rp": 0, "atk": 0.0, "auto": -1, "cliqueDelta": {"mil": 2, "left": -2, "elder": -3, "fin": 6, "local": -8}},
         },
     },
     "press": {
         "label": "舆论学界",
         "options": {
-            "新闻检查": {"desc": "整饬报界严防动摇，稳定+1/季、异派叛乱减缓，科研-2", "nat": -1, "stab": 1, "legit": 0, "tax": 1.00, "res": 1.00, "rp": -2, "atk": 0.0, "auto": 0},
-            "兴学开言": {"desc": "扶植大学与《申报》舆论，科研+5、民气+1/季", "nat": 1, "stab": 0, "legit": 1, "tax": 1.00, "res": 1.02, "rp": 5, "atk": 0.0, "auto": 0},
+            "新闻检查": {"desc": "整饬报界严防动摇，稳定+1/季、异派叛乱减缓", "nat": -1, "stab": 1, "legit": 0, "tax": 1.00, "res": 1.00, "rp": -1, "atk": 0.0, "auto": 0, "cliqueDelta": {"mil": 4, "left": -8, "elder": 2, "fin": 0, "local": -2}},
+            "兴学开言": {"desc": "扶植大学与《申报》舆论，民气+1/季、法统+1/季", "nat": 1, "stab": 0, "legit": 1, "tax": 1.00, "res": 1.02, "rp": 4, "atk": 0.0, "auto": 0, "cliqueDelta": {"mil": -2, "left": 8, "elder": 3, "fin": 3, "local": 2}},
         },
     },
     "conscript": {
         "label": "兵役动员",
         "options": {
-            "募兵常制": {"desc": "职业募兵军费平稳，兵役恢复常规，商税不受扰", "nat": 0, "stab": 0, "legit": 0, "tax": 1.02, "res": 1.00, "rp": 0, "atk": 0.0, "auto": 0},
-            "义务兵役": {"desc": "按丁抽签轮训，兵役补充+25%，税率略降3%", "nat": 0, "stab": 0, "legit": 0, "tax": 0.97, "res": 1.25, "rp": 0, "atk": 0.0, "auto": 0},
-            "总动员令": {"desc": "全国战时总动员，兵役补充+50%、战力+5%，通胀+2/季", "nat": 1, "stab": -1, "legit": 0, "tax": 0.92, "res": 1.50, "rp": -1, "atk": 0.05, "auto": 0, "infl": 2},
+            "募兵常制": {"desc": "职业募兵军费平稳，兵役恢复常规，商税不受扰", "nat": 0, "stab": 0, "legit": 0, "tax": 1.02, "res": 1.00, "rp": 0, "atk": 0.0, "auto": 0, "cliqueDelta": {"mil": -2, "left": 0, "elder": 2, "fin": 4, "local": 3}},
+            "义务兵役": {"desc": "按丁抽签轮训，兵役补充+25%，税率略降3%", "nat": 0, "stab": 0, "legit": 0, "tax": 0.97, "res": 1.25, "rp": 0, "atk": 0.0, "auto": 0, "cliqueDelta": {"mil": 5, "left": 2, "elder": 0, "fin": -3, "local": -2}},
+            "总动员令": {"desc": "全国战时总动员，兵役补充+50%、战力+5%，通胀+2/季", "nat": 1, "stab": -1, "legit": 0, "tax": 0.92, "res": 1.50, "rp": 0, "atk": 0.05, "auto": 0, "infl": 2, "cliqueDelta": {"mil": 8, "left": 5, "elder": -4, "fin": -8, "local": -6}},
         },
     },
 }
@@ -803,7 +799,8 @@ data_payload = {
     "roads": compact_roads,
     "fac": FACTIONS,
     "sys": SYSTEMS,
-    "techs": TECHS,
+    "proj": PROJECTS,
+    "techs": PROJECTS,
     "pol": POLICIES,
     "ppl": compact_people,
     "base": compact_base,
@@ -944,7 +941,7 @@ function buildAtlasSVG(){
   }
   const coast=d=>[[24,.05],[15,.07],[9,.1],[4.5,.15]].map(([w,o])=>`<path d="${d}" fill="none" stroke="#5d8782" stroke-width="${w}" stroke-opacity="${o}" stroke-linejoin="round"/>`).join('');
   const corner=`<path d="M0 26H5V17H17V5H26V0H0Z" fill="#163632"/><path d="M2 24V2H24M8 20V8H20" stroke="#d9b571" fill="none" stroke-width="1.1"/><rect x="10.5" y="10.5" width="5" height="5" transform="rotate(45 13 13)" fill="#d9b571"/>`;
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" id="atlas" role="img" aria-label="中华民国舆图 · 1925至1945战略沙盘"><style>#atlas .song{font-family:"Noto Serif SC","Songti SC","Noto Serif CJK SC","STSong","SimSun",serif}#atlas .hei{font-family:"PingFang SC","Microsoft YaHei","Noto Sans CJK SC",sans-serif}#atlas .roman{font-family:Georgia,"Times New Roman",serif}</style><defs><linearGradient id="water" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#e9ece0"/><stop offset="55%" stop-color="#d5e0d8"/><stop offset="100%" stop-color="#bfd1cb"/></linearGradient><linearGradient id="land" x1="0" y1="0" x2="0.7" y2="1"><stop offset="0%" stop-color="#f8f1de"/><stop offset="100%" stop-color="#ebdfc2"/></linearGradient><pattern id="wave" width="7" height="5" patternUnits="userSpaceOnUse"><path d="M0 2.5H7" stroke="#6f948f" stroke-width="0.35" opacity="0.3"/></pattern><clipPath id="mc"><rect width="${W}" height="${H}"/></clipPath><clipPath id="cc"><path d="${chinaD}"/><path d="${twD}"/><path d="${hnD}"/></clipPath><g id="hub"><circle r="6.4" fill="#f0d48a" stroke="#4a3618" stroke-width="1"/><circle r="4.4" stroke="#fff7df" stroke-width="0.9"/><circle r="1.5" fill="#2e2210"/></g><g id="city"><circle r="4.4" fill="#ecd394" stroke="#4a3618" stroke-width="0.85"/><circle r="2.8" stroke="#fff7df" stroke-width="0.6"/></g><g id="port"><rect x="-4.6" y="-4.6" width="9.2" height="9.2" transform="rotate(45)" fill="#efd28a" stroke="#4a3618" stroke-width="1"/><rect x="-2.8" y="-2.8" width="5.6" height="5.6" transform="rotate(45)" stroke="#fff7df" stroke-width="0.6"/></g><g id="boat"><path d="M-12 0 L12 0 L8 4.5 L-8 4.5 Z" fill="#5d5345"/><rect x="-5" y="-5" width="7" height="5" fill="#d9cca8" stroke="#3b3326" stroke-width="0.5"/><rect x="-2" y="-9.5" width="2.8" height="4.8" fill="#8b3426"/><path d="M-16 6.5 Q-8 4.5 0 6.5 T16 6.5" fill="none" stroke="#5d8782" stroke-width="0.6" opacity="0.7"/></g></defs><g clip-path="url(#mc)"><rect width="${W}" height="${H}" fill="url(#water)"/><rect width="${W}" height="${H}" fill="url(#wave)"/><g id="graticule">${grat}</g>${coast(chinaD)}${coast(twD)}${coast(hnD)}<g id="context">${ctx}</g><path d="${chinaD}" fill="#6b5a3a" opacity="0.16" transform="translate(2 3)"/><path d="${chinaD}" fill="url(#land)"/><path d="${twD}" fill="url(#land)"/><path d="${hnD}" fill="url(#land)"/><g id="counties" clip-path="url(#cc)">${counties}</g><g id="frontiers" clip-path="url(#cc)">${frontiers}</g><path d="${chinaD}" fill="none" stroke="#2e2618" stroke-width="1.35"/><path d="${twD}" fill="none" stroke="#2e2618" stroke-width="1.15"/><path d="${hnD}" fill="none" stroke="#2e2618" stroke-width="1.15"/><g id="mountains"></g><g id="sealanes">${sea}</g><g id="landlinks">${landlinks}</g><use href="#boat" x="780" y="618" transform="scale(0.95)"/><use href="#boat" x="625" y="845" transform="scale(0.85)"/><text class="song" x="692" y="458" font-size="13" fill="#3f625e" opacity="0.6" letter-spacing="6">黄　海</text><text class="song" x="745" y="610" font-size="14" fill="#3f625e" opacity="0.58" letter-spacing="6">东　海</text><text class="song" x="556" y="866" font-size="14" fill="#3f625e" opacity="0.6" letter-spacing="7">南　海</text><text class="song" x="155" y="642" font-size="11.5" fill="#6b5a3e" opacity="0.4" letter-spacing="4">青藏高原</text><text class="song" x="342" y="256" font-size="12" fill="#6b5a3e" opacity="0.38" letter-spacing="6">塞外大漠</text><g id="leaders">${leaders}</g><g id="sites">${dots}</g><g id="fx"></g><g id="names">${plaques}</g><g transform="translate(20,92)"><rect width="234" height="72" rx="3" fill="#f8f0dc" fill-opacity="0.96" stroke="#163632" stroke-width="1.6"/><rect x="4" y="4" width="226" height="64" rx="1.5" fill="none" stroke="#c9a35c" stroke-width="0.8"/><rect x="7" y="7" width="220" height="58" fill="none" stroke="#c9a35c" stroke-width="0.4"/><text class="song" x="117" y="35" text-anchor="middle" font-size="21" font-weight="700" fill="#1f1a12" letter-spacing="5">中華民國輿圖</text><line x1="40" y1="44" x2="194" y2="44" stroke="#b08840" stroke-width="0.6"/><rect x="114" y="41" width="6" height="6" transform="rotate(45 117 44)" fill="#9f3020"/><text class="roman" x="117" y="58" text-anchor="middle" font-size="9" fill="#8a6a35" letter-spacing="1.8">WORLD OS v${R.v} · 1925–1945</text></g><g transform="translate(20,${H-138})"><rect width="166" height="114" rx="3" fill="#f8f0dc" fill-opacity="0.95" stroke="#163632" stroke-width="1.3"/><rect x="3.5" y="3.5" width="159" height="107" rx="1.5" fill="none" stroke="#c9a35c" stroke-width="0.6"/><text class="song" x="14" y="21" font-size="11.5" font-weight="700" fill="#1f1a12" letter-spacing="2">图例</text><line x1="12" y1="36" x2="48" y2="36" stroke="#2f271f" stroke-width="2.6"/><line x1="12" y1="36" x2="48" y2="36" stroke="#f6ebd2" stroke-width="1.1" stroke-dasharray="3.2 3.2"/><text class="hei" x="58" y="40" font-size="10.2" fill="#33291b">铁路干线 1–3级</text><line x1="12" y1="54" x2="48" y2="54" stroke="#9f6c47" stroke-width="1.4" stroke-dasharray="3 2.5"/><text class="hei" x="58" y="58" font-size="10.2" fill="#33291b">陆路要隘(可筑路)</text><line x1="12" y1="71" x2="48" y2="71" stroke="#4f7d78" stroke-width="1.4" stroke-dasharray="3 3.5"/><text class="hei" x="58" y="75" font-size="10.2" fill="#33291b">海上航线</text><use href="#port" x="30" y="90" fill="#cd6e60"/><text class="hei" x="58" y="94" font-size="10.2" fill="#33291b">列强驻点 / 基地</text><text class="song" x="14" y="106" font-size="8.6" fill="#8a6a35" letter-spacing="0.8">本土五十城 · 外埠六处</text></g><g transform="translate(${W-58},${H-66})"><circle r="29" fill="#f8f0dc" fill-opacity="0.92" stroke="#163632" stroke-width="1.2"/><circle r="24" fill="none" stroke="#b08840" stroke-width="0.6" stroke-dasharray="2 2"/><polygon points="0,-21 4,-4 0,-7 -4,-4" fill="#9f3020"/><polygon points="0,21 4,4 0,7 -4,4" fill="#8f7c54"/><polygon points="21,0 4,4 7,0 4,-4" fill="#b08840"/><polygon points="-21,0 -4,4 -7,0 -4,-4" fill="#b08840"/><text class="song" x="0" y="-23.5" text-anchor="middle" font-size="8.5" font-weight="700" fill="#1f1a12">北</text><circle r="2.6" fill="#163632" stroke="#f0d48a" stroke-width="0.7"/></g><rect x="4" y="4" width="${W-8}" height="${H-8}" fill="none" stroke="#163632" stroke-width="8"/><rect x="9" y="9" width="${W-18}" height="${H-18}" fill="none" stroke="#d9b571" stroke-width="1.4"/><rect x="12.5" y="12.5" width="${W-25}" height="${H-25}" fill="none" stroke="#8d6c40" stroke-width="0.7"/><g transform="translate(8 8)">${corner}</g><g transform="translate(${W-8} 8) scale(-1 1)">${corner}</g><g transform="translate(8 ${H-8}) scale(1 -1)">${corner}</g><g transform="translate(${W-8} ${H-8}) scale(-1 -1)">${corner}</g></g></svg>`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" id="atlas" role="img" aria-label="中华民国舆图 · 1925至1945战略沙盘"><style>#atlas .song{font-family:"Noto Serif SC","Songti SC","Noto Serif CJK SC","STSong","SimSun",serif}#atlas .hei{font-family:"PingFang SC","Microsoft YaHei","Noto Sans CJK SC",sans-serif}#atlas .roman{font-family:Georgia,"Times New Roman",serif}</style><defs><linearGradient id="water" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#e9ece0"/><stop offset="55%" stop-color="#d5e0d8"/><stop offset="100%" stop-color="#bfd1cb"/></linearGradient><linearGradient id="land" x1="0" y1="0" x2="0.7" y2="1"><stop offset="0%" stop-color="#f8f1de"/><stop offset="100%" stop-color="#ebdfc2"/></linearGradient><pattern id="wave" width="7" height="5" patternUnits="userSpaceOnUse"><path d="M0 2.5H7" stroke="#6f948f" stroke-width="0.35" opacity="0.3"/></pattern><clipPath id="mc"><rect width="${W}" height="${H}"/></clipPath><clipPath id="cc"><path d="${chinaD}"/><path d="${twD}"/><path d="${hnD}"/></clipPath><g id="hub"><circle r="6.4" fill="#f0d48a" stroke="#4a3618" stroke-width="1"/><circle r="4.4" stroke="#fff7df" stroke-width="0.9"/><circle r="1.5" fill="#2e2210"/></g><g id="city"><circle r="4.4" fill="#ecd394" stroke="#4a3618" stroke-width="0.85"/><circle r="2.8" stroke="#fff7df" stroke-width="0.6"/></g><g id="port"><rect x="-4.6" y="-4.6" width="9.2" height="9.2" transform="rotate(45)" fill="#efd28a" stroke="#4a3618" stroke-width="1"/><rect x="-2.8" y="-2.8" width="5.6" height="5.6" transform="rotate(45)" stroke="#fff7df" stroke-width="0.6"/></g><g id="boat"><path d="M-12 0 L12 0 L8 4.5 L-8 4.5 Z" fill="#5d5345"/><rect x="-5" y="-5" width="7" height="5" fill="#d9cca8" stroke="#3b3326" stroke-width="0.5"/><rect x="-2" y="-9.5" width="2.8" height="4.8" fill="#8b3426"/><path d="M-16 6.5 Q-8 4.5 0 6.5 T16 6.5" fill="none" stroke="#5d8782" stroke-width="0.6" opacity="0.7"/></g><marker id="arr-atk" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M0 1L10 5L0 9L2.5 5Z" fill="#a82d1f" stroke="#fff3d4" stroke-width="0.6"/></marker><marker id="arr-move" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M0 1L10 5L0 9L2.5 5Z" fill="#1b6d62" stroke="#fff3d4" stroke-width="0.6"/></marker><marker id="arr-rail" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M0 1L10 5L0 9L2.5 5Z" fill="#27579c" stroke="#fff3d4" stroke-width="0.6"/></marker></defs><g clip-path="url(#mc)"><rect width="${W}" height="${H}" fill="url(#water)"/><rect width="${W}" height="${H}" fill="url(#wave)"/><g id="graticule">${grat}</g>${coast(chinaD)}${coast(twD)}${coast(hnD)}<g id="context">${ctx}</g><path d="${chinaD}" fill="#6b5a3a" opacity="0.16" transform="translate(2 3)"/><path d="${chinaD}" fill="url(#land)"/><path d="${twD}" fill="url(#land)"/><path d="${hnD}" fill="url(#land)"/><g id="counties" clip-path="url(#cc)">${counties}</g><g id="frontiers" clip-path="url(#cc)">${frontiers}</g><path d="${chinaD}" fill="none" stroke="#2e2618" stroke-width="1.35"/><path d="${twD}" fill="none" stroke="#2e2618" stroke-width="1.15"/><path d="${hnD}" fill="none" stroke="#2e2618" stroke-width="1.15"/><g id="mountains"></g><g id="sealanes">${sea}</g><g id="landlinks">${landlinks}</g><use href="#boat" x="780" y="618" transform="scale(0.95)"/><use href="#boat" x="625" y="845" transform="scale(0.85)"/><text class="song" x="692" y="458" font-size="13" fill="#3f625e" opacity="0.6" letter-spacing="6">黄　海</text><text class="song" x="745" y="610" font-size="14" fill="#3f625e" opacity="0.58" letter-spacing="6">东　海</text><text class="song" x="556" y="866" font-size="14" fill="#3f625e" opacity="0.6" letter-spacing="7">南　海</text><text class="song" x="155" y="642" font-size="11.5" fill="#6b5a3e" opacity="0.4" letter-spacing="4">青藏高原</text><text class="song" x="342" y="256" font-size="12" fill="#6b5a3e" opacity="0.38" letter-spacing="6">塞外大漠</text><g id="leaders">${leaders}</g><g id="sites">${dots}</g><g id="arrows"></g><g id="fx"></g><g id="names">${plaques}</g><g transform="translate(20,92)"><rect width="234" height="72" rx="3" fill="#f8f0dc" fill-opacity="0.96" stroke="#163632" stroke-width="1.6"/><rect x="4" y="4" width="226" height="64" rx="1.5" fill="none" stroke="#c9a35c" stroke-width="0.8"/><rect x="7" y="7" width="220" height="58" fill="none" stroke="#c9a35c" stroke-width="0.4"/><text class="song" x="117" y="35" text-anchor="middle" font-size="21" font-weight="700" fill="#1f1a12" letter-spacing="5">中華民國輿圖</text><line x1="40" y1="44" x2="194" y2="44" stroke="#b08840" stroke-width="0.6"/><rect x="114" y="41" width="6" height="6" transform="rotate(45 117 44)" fill="#9f3020"/><text class="roman" x="117" y="58" text-anchor="middle" font-size="9" fill="#8a6a35" letter-spacing="1.8">WORLD OS v${R.v} · 1925–1945</text></g><g transform="translate(20,${H-138})"><rect width="166" height="114" rx="3" fill="#f8f0dc" fill-opacity="0.95" stroke="#163632" stroke-width="1.3"/><rect x="3.5" y="3.5" width="159" height="107" rx="1.5" fill="none" stroke="#c9a35c" stroke-width="0.6"/><text class="song" x="14" y="21" font-size="11.5" font-weight="700" fill="#1f1a12" letter-spacing="2">图例</text><line x1="12" y1="36" x2="48" y2="36" stroke="#2f271f" stroke-width="2.6"/><line x1="12" y1="36" x2="48" y2="36" stroke="#f6ebd2" stroke-width="1.1" stroke-dasharray="3.2 3.2"/><text class="hei" x="58" y="40" font-size="10.2" fill="#33291b">铁路干线 1–3级</text><line x1="12" y1="54" x2="48" y2="54" stroke="#9f6c47" stroke-width="1.4" stroke-dasharray="3 2.5"/><text class="hei" x="58" y="58" font-size="10.2" fill="#33291b">陆路要隘(可筑路)</text><line x1="12" y1="71" x2="48" y2="71" stroke="#4f7d78" stroke-width="1.4" stroke-dasharray="3 3.5"/><text class="hei" x="58" y="75" font-size="10.2" fill="#33291b">海上航线</text><use href="#port" x="30" y="90" fill="#cd6e60"/><text class="hei" x="58" y="94" font-size="10.2" fill="#33291b">列强驻点 / 基地</text><text class="song" x="14" y="106" font-size="8.6" fill="#8a6a35" letter-spacing="0.8">本土五十城 · 外埠六处</text></g><g transform="translate(${W-58},${H-66})"><circle r="29" fill="#f8f0dc" fill-opacity="0.92" stroke="#163632" stroke-width="1.2"/><circle r="24" fill="none" stroke="#b08840" stroke-width="0.6" stroke-dasharray="2 2"/><polygon points="0,-21 4,-4 0,-7 -4,-4" fill="#9f3020"/><polygon points="0,21 4,4 0,7 -4,4" fill="#8f7c54"/><polygon points="21,0 4,4 7,0 4,-4" fill="#b08840"/><polygon points="-21,0 -4,4 -7,0 -4,-4" fill="#b08840"/><text class="song" x="0" y="-23.5" text-anchor="middle" font-size="8.5" font-weight="700" fill="#1f1a12">北</text><circle r="2.6" fill="#163632" stroke="#f0d48a" stroke-width="0.7"/></g><rect x="4" y="4" width="${W-8}" height="${H-8}" fill="none" stroke="#163632" stroke-width="8"/><rect x="9" y="9" width="${W-18}" height="${H-18}" fill="none" stroke="#d9b571" stroke-width="1.4"/><rect x="12.5" y="12.5" width="${W-25}" height="${H-25}" fill="none" stroke="#8d6c40" stroke-width="0.7"/><g transform="translate(8 8)">${corner}</g><g transform="translate(${W-8} 8) scale(-1 1)">${corner}</g><g transform="translate(8 ${H-8}) scale(1 -1)">${corner}</g><g transform="translate(${W-8} ${H-8}) scale(-1 -1)">${corner}</g></g></svg>`;
 }
 
 const SEASONS=['春','夏','秋','冬'],MAX_T=82;
@@ -962,21 +959,49 @@ function defaultPolicies(fid,sys){
   if(sys==='租界驻军制')return {regime:'军政戒严',land:'维持旧赋',press:'新闻检查',conscript:'募兵常制'};
   return {regime:'军政戒严',land:'维持旧赋',press:'新闻检查',conscript:'义务兵役'};
 }
-function startingTechs(fid,yr){
+function startingProjects(fid,yr){
   const list=[];
-  if(yr>=1930){list.push('T_MIL1','T_IND1');}
-  if(yr>=1934){list.push('T_TRA1','T_POL1');}
-  if(yr>=1936&&fid==='S_KMT'){list.push('T_POL2','T_MIL2');}
-  if(yr>=1938){list.push('T_IND2','T_TRA2');}
-  if(yr>=1942&&(fid==='S_KMT'||fid==='F_JP'||fid==='S_CPC')){list.push('T_MIL3');}
-  if(fid==='F_JP'&&yr>=1931&&!list.includes('T_MIL2'))list.push('T_MIL1','T_MIL2','T_TRA1');
+  if(yr>=1930)list.push('P_LIGHTIND','P_RAILWAY');
+  if(yr>=1934&&fid==='S_KMT')list.push('P_ARSENAL','P_ACADEMY','P_GERMAN');
+  if(yr>=1936&&fid==='S_KMT')list.push('P_BANK');
+  if(yr>=1938&&['S_KMT','S_CPC'].includes(fid))list.push('P_INLAND','P_FORT');
+  if(yr>=1942&&['S_KMT','S_CPC'].includes(fid))list.push('P_ALLIED','P_MOBILIZE');
+  if(fid==='F_JP'&&yr>=1931)list.push('P_ARSENAL','P_ACADEMY','P_RAILWAY');
   return [...new Set(list)];
 }
-function nextAutoTech(owned,doctrine){
-  const pref=doctrine==='industry'?['T_IND1','T_TRA1','T_MIL1','T_POL1']:doctrine==='mobilize'?['T_MIL1','T_POL1','T_IND1','T_TRA1']:['T_TRA1','T_MIL1','T_POL1','T_IND1'];
-  for(const id of pref){const t=R.techs.find(x=>x.id===id);if(t&&!owned.includes(id))return id;}
-  for(const t of R.techs){if(!owned.includes(t.id)&&(!t.req||owned.includes(t.req)))return t.id;}
-  return null;
+function defaultWingsFor(fid,yr,isForeign){
+  if(isForeign)return [];
+  if(fid==='S_KMT')return [
+    {id:'mil',   name:'黄埔军系',     cliques:['黄埔系'],                          mood:yr>=1928?70:72, demand:'充足军费、重炮外械与军权统一'},
+    {id:'left',  name:'改组派/左翼',  cliques:['改组派'],                          mood:yr>=1927?42:62, demand:'高民气、反帝统战与党权制衡'},
+    {id:'elder', name:'元老西山派',   cliques:['元老派','CC系'],                   mood:58,             demand:'维护法统与稳健清肃秩序'},
+    {id:'fin',   name:'江浙财团/政学', cliques:['财阀学界','留美学界','政学系','外交学界','实业学界'], mood:56, demand:'控制通胀、稳固商埠与财政纪律'},
+    {id:'local', name:'粤桂实力派',   cliques:['桂系','粤系','川康系','滇黔系','西北系','晋绥系'],     mood:54, demand:'保留适当地方自治与按时发饷'},
+  ];
+  if(fid==='S_FENG')return [
+    {id:'mil',   name:'奉新少壮派',   cliques:['奉新派'],                          mood:60, demand:'整军兴业与收回利权'},
+    {id:'elder', name:'奉旧元老派',   cliques:['奉旧派'],                          mood:66, demand:'稳控关外与尊崇旧将'},
+    {id:'fin',   name:'实业交通系',   cliques:['实业学界','财阀学界','外交学界'],  mood:58, demand:'拓展兵工与铁路营收'},
+    {id:'local', name:'关外地方派',   cliques:['直鲁系','晋绥系'],                 mood:52, demand:'保全防区财赋自主'},
+  ];
+  if(fid==='S_CPC')return [
+    {id:'mil',   name:'红军主力',     cliques:['中共'],                            mood:80, demand:'土地革命与运动歼敌'},
+    {id:'left',  name:'地方苏维埃',   cliques:['改组派'],                          mood:74, demand:'减租减息与基层动员'},
+    {id:'fin',   name:'统战知识界',   cliques:['实业学界','外交学界','留美学界'],  mood:64, demand:'抗日统战与文化兴学'},
+  ];
+  const map={
+    S_ZHI:['直系军阀团','直系'], S_SUN:['五省联军团','联军系'], S_LU:['直鲁督办团','直鲁系'],
+    S_GMJ:['西北军将领','西北系'], S_JIN:['晋绥系骨干','晋绥系'], S_GUX:['新桂系主力','桂系'],
+    S_YUE:['粤系实力派','粤系'], S_CHUAN:['川康防区派','川康系'], S_DIAN:['滇黔护国派','滇黔系'],
+    S_MA:['河西骑军派','马家军'], S_XJ:['新疆省军派','新疆系'], S_TIB:['噶厦地方派','藏系'],
+  };
+  const [mname,mclq]=map[fid]||['核心将领团','实业学界'];
+  return [
+    {id:'mil',   name:mname,       cliques:[mclq],                               mood:64, demand:'按时发饷与扩编军备'},
+    {id:'elder', name:'旧绅元老派', cliques:['元老派'],                           mood:56, demand:'维持旧赋与地方安靖'},
+    {id:'fin',   name:'商埠实业派', cliques:['财阀学界','实业学界','政学系','留美学界','外交学界'], mood:55, demand:'减厘通商与低通胀'},
+    {id:'local', name:'防区督办派', cliques:['改组派','CC系','黄埔系'],           mood:54, demand:'保境安民与兵权自主'},
+  ];
 }
 
 function buildStart(t=0,me='S_KMT',seed=19250312){
@@ -996,12 +1021,37 @@ function buildStart(t=0,me='S_KMT',seed=19250312){
   const factions={};
   for(const [fid,fm] of Object.entries(R.fac)){
     const held=heldBy[fid]||[],aliveOnMap=held.length>0,isForeign=!!fm.isForeign,offmap=!!fm.offmapOnly,sz=Math.max(1,held.length);
-    const startSilver=isForeign?(offmap?0:20000+held.length*4500):Math.round(11500+Math.min(6,sz)*2800+(sz<=2?5000:0));
+    const startSilver=isForeign?(offmap?0:20000+held.length*4500):Math.round(12500+Math.min(6,sz)*2800+(sz<=2?5500:0));
     const capital=held.find(sid=>sites[sid].is_hub)||held[0]||null;
     const natBase=fm.id==='S_CPC'?68:fm.id==='S_KMT'?62:fm.id==='S_GUX'?58:fm.id==='S_YUE'?56:isForeign?52:50;
-    const techs=startingTechs(fid,yr);
-    const activeTech=nextAutoTech(techs,fm.doctrine);
-    factions[fid]={id:fid,name:fm.name,short:fm.short,color:fm.color,title:fm.title,system:fm.system,doctrine:fm.doctrine,isForeign,offmapOnly:offmap,footholdLost:isForeign&&!aliveOnMap,eliminated:!isForeign&&!aliveOnMap,capital,silver:startSilver,nationalism:Math.min(90,Math.max(25,natBase+(yr>=1937&&!isForeign&&fid!=='S_WANG'?12:0))),stability:isForeign?72:sz<=2?72:64,legitimacy:fid==='S_KMT'&&yr>=1928?72:fid==='S_FENG'&&yr<1928?64:fid==='S_ZHI'&&yr<1927?62:fid==='S_CPC'&&yr>=1937?58:50,offices:{},governors:{},vassalOf:fid==='S_WANG'&&aliveOnMap&&heldBy.F_JP?.length>0?'F_JP':null,gearUnlocked:fm.gear?[fm.gear]:fid==='S_KMT'&&yr>=1934?['德械']:fid==='S_CPC'?['苏械']:fid==='S_FENG'?['日械']:[],sortieThreshold:.45,reserve:held.reduce((a,sid)=>a+cities[sid].reserve,0),policies:defaultPolicies(fid,fm.system),taxRate:'normal',currency:yr>=1936&&fid==='S_KMT'?'fabi':'silver',debt:0,inflation:yr>=1942&&fid==='S_KMT'?22:4,techs,activeTech,techProg:0,techBoostTurn:-1,academyTurn:-1,academyCount:0};
+    const completedProjects=startingProjects(fid,yr);
+    const arms=isForeign?(offmap?0:160):fid==='S_KMT'&&t<6?85:Math.min(240,40+held.length*18);
+    const heavy=isForeign?(offmap?0:45):fid==='S_KMT'&&t<6?12:fid==='F_JP'?60:Math.min(50,6+held.length*3);
+    factions[fid]={
+      id:fid,name:fm.name,short:fm.short,color:fm.color,title:fm.title,system:fm.system,doctrine:fm.doctrine,
+      isForeign,offmapOnly:offmap,footholdLost:isForeign&&!aliveOnMap,eliminated:!isForeign&&!aliveOnMap,
+      capital,silver:startSilver,
+      arms,heavy,
+      nationalism:Math.min(90,Math.max(25,natBase+(yr>=1937&&!isForeign&&fid!=='S_WANG'?12:0))),
+      stability:isForeign?72:sz<=2?72:64,
+      legitimacy:fid==='S_KMT'&&yr>=1928?72:fid==='S_FENG'&&yr<1928?64:fid==='S_ZHI'&&yr<1927?62:fid==='S_CPC'&&yr>=1937?58:50,
+      offices:{},governors:{},
+      vassalOf:fid==='S_WANG'&&aliveOnMap&&heldBy.F_JP?.length>0?'F_JP':null,
+      gearUnlocked:fm.gear?[fm.gear]:fid==='S_KMT'&&yr>=1934?['德械']:fid==='S_CPC'?['苏械']:fid==='S_FENG'?['日械']:[],
+      sortieThreshold:.45,
+      reserve:held.reduce((a,sid)=>a+cities[sid].reserve,0),
+      policies:defaultPolicies(fid,fm.system),
+      taxRate:'normal',
+      currency:yr>=1936&&fid==='S_KMT'?'fabi':'silver',
+      debt:0,
+      inflation:yr>=1942&&fid==='S_KMT'?22:4,
+      completedProjects,
+      activeProjects:[],
+      techs:completedProjects.slice(),
+      wings:defaultWingsFor(fid,yr,isForeign),
+      stageIdx:0,
+      academyTurn:-1,academyCount:0,
+    };
   }
   const people={};
   for(const [pid,pm] of Object.entries(peopleMeta)){
@@ -1020,28 +1070,27 @@ function buildStart(t=0,me='S_KMT',seed=19250312){
   const units={},used={};
   const pick=(fid,fl,sc)=>{used[fid]??=new Set();const cs=Object.values(people).filter(p=>p.alive&&p.faction_id===fid&&!used[fid].has(p.id)&&fl(p));cs.sort((a,b)=>sc(b)-sc(a)||a.id.localeCompare(b.id));if(cs[0]){used[fid].add(cs[0].id);return cs[0];}return null;};
   const cab=['财政总长','实业总长','内政总长','外交总长','宣传总长','参谋总长'],skm={'财政总长':'财政','实业总长':'实业','内政总长':'内政','外交总长':'外交','宣传总长':'宣传','参谋总长':'参谋'};
-  const makeUnit=(fid,uid,uname,sid,tier,sol,xp,docGear,att,cmd)=>{
+  const makeUnit=(fid,uid,uname,sid,tier,sol,xp,docGear,att,cmd,heavyLvl=0,eqRatio=0.95)=>{
     if(cmd)cmd.role=uname+'主官';
     const cap=TIER_CAPS[tier]||6000;
-    units[uid]={id:uid,name:uname,faction_id:fid,location:sid,homeCity:sid,tier,soldiers:Math.min(cap,sol),capacity:cap,xp,commander:cmd?cmd.id:null,deputy:null,doctrineGear:docGear||null,attachments:(att||[]).slice(),muster_turn:-1,attachment_turn:-1,short:false,campaign_seasons:0};
+    units[uid]={id:uid,name:uname,faction_id:fid,location:sid,homeCity:sid,tier,soldiers:Math.min(cap,sol),capacity:cap,xp,commander:cmd?cmd.id:null,deputy:null,doctrineGear:docGear||null,attachments:(att||[]).slice(),eqRatio,heavyLvl,muster_turn:-1,attachment_turn:-1,short:false,campaign_seasons:0};
   };
   for(const [fid,f] of Object.entries(factions)){
     const held=heldBy[fid]||[];if(!held.length)continue;
     for(const ok of cab){const sk=skm[ok],p=pick(fid,x=>(x.slots[sk]||0)>=2,x=>x.slots[sk]||0);if(p){f.offices[ok]=p.id;p.role=ok;}}
     for(const sid of held.slice().sort((a,b)=>(sites[b].is_hub?1:0)-(sites[a].is_hub?1:0)).slice(0,Math.min(held.length,4))){const p=pick(fid,x=>x.kind==='文'||(x.slots.内政||0)>=2,x=>(x.slots.内政||0)+(x.slots.财政||0)+(x.slots.实业||0));if(p){f.governors[sid]=p.id;p.role=sites[sid].name+'督办';}}
     let sq=1;const baseDoc=fid==='F_JP'?'日械':fid==='F_UK'?'英械':fid==='F_FR'?'法械':fid==='F_DE'?'德械':fid==='F_SU'?'苏械':null;
-    // 1925 国民政府定制：广州4部 + 海口2部（共6支分散编制，具真实番号与战术加装）
     if(fid==='S_KMT'&&t<6&&held.includes('C43')){
       const kmtPlan=[
-        ['黄埔教导第1旅','C43',2,5200,66,null,['重机枪连']],
-        ['国民革命军第1师','C43',3,8200,62,null,['重机枪连','迫击炮营']],
-        ['国民革命军第4军','C43',3,8800,70,null,['重机枪连','山野炮兵营']],
-        ['湘军第2师','C43',2,5400,52,null,['迫击炮营']],
+        ['黄埔教导第1旅','C43',2,5200,66,null,['重机枪连'],0,1.0],
+        ['国民革命军第1师','C43',3,8200,62,null,['重机枪连','迫击炮营'],0,0.96],
+        ['国民革命军第4军','C43',3,8800,72,null,['重机枪连','山野炮兵营'],1,1.0],
+        ['湘军第2师','C43',2,5400,52,null,['迫击炮营'],0,0.90],
       ];
-      if(held.includes('C46'))kmtPlan.push(['琼崖守备旅','C46',2,4800,48,null,['重机枪连']],['粤海独立团','C46',1,3600,42,null,[]]);
-      for(const [nm,sid,tr,sol,xp,dg,at] of kmtPlan){
+      if(held.includes('C46'))kmtPlan.push(['琼崖守备旅','C46',2,4800,48,null,['重机枪连'],0,0.90],['粤海独立团','C46',1,3600,42,null,[],0,0.88]);
+      for(const [nm,sid,tr,sol,xp,dg,at,hl,eq] of kmtPlan){
         const cmd=pick(fid,x=>(x.slots.将略||0)>=1,x=>(x.slots.将略||0)+(x.slots.统帅||0));
-        makeUnit(fid,`U_${fid.slice(2)}_${sq++}`,nm,sid,tr,sol,xp,dg,at,cmd);
+        makeUnit(fid,`U_${fid.slice(2)}_${sq++}`,nm,sid,tr,sol,xp,dg,at,cmd,hl,eq);
       }
       continue;
     }
@@ -1080,13 +1129,15 @@ function buildStart(t=0,me='S_KMT',seed=19250312){
         if(tr>=2)att.push(isHorse&&k===0?'骑兵侦察营':'重机枪连');
         if(tr>=3)att.push(meta.tags.includes('兵工厂')||fid==='F_JP'?'山野炮兵营':'迫击炮营');
         const dg=baseDoc||(fid==='S_KMT'&&isCap&&yr>=1935?'德械':fid==='S_FENG'&&isCap&&k===0?'日械':null);
-        makeUnit(fid,`U_${fid.slice(2)}_${sq++}`,uname,sid,tr,sol,xp,dg,att,cmd);
+        const hl=fid==='F_JP'?(isElite?2:1):f.isForeign?1:(tr>=3&&meta.tags.includes('兵工厂')?1:0);
+        const eq=f.isForeign?1.0:(isCap?0.96:0.90);
+        makeUnit(fid,`U_${fid.slice(2)}_${sq++}`,uname,sid,tr,sol,xp,dg,att,cmd,hl,eq);
         made++;
       }
     }
   }
-  const relations={},pacts={},unitedFront=[];
-  for(const a of Object.keys(factions)){relations[a]={};pacts[a]={};
+  const relations={},pacts={},wars={},unitedFront=[];
+  for(const a of Object.keys(factions)){relations[a]={};pacts[a]={};wars[a]={};
     for(const b of Object.keys(factions)){if(a===b)continue;let rel=0;
       if((a==='F_JP'&&!factions[b].isForeign&&b!=='S_WANG')||(b==='F_JP'&&!factions[a].isForeign&&a!=='S_WANG'))rel=yr>=1931?-65:-25;
       if((a==='S_CPC'&&b==='F_SU')||(b==='S_CPC'&&a==='F_SU'))rel=45;
@@ -1099,13 +1150,18 @@ function buildStart(t=0,me='S_KMT',seed=19250312){
       relations[a][b]=rel;
     }
   }
+  const addWar=(a,b)=>{if(factions[a]&&factions[b]&&!factions[a].eliminated&&!factions[b].eliminated){wars[a][b]=true;wars[b][a]=true;}};
   if(yr>=1937)for(const fid of ['S_KMT','S_CPC','S_JIN','S_GUX','S_YUE','S_CHUAN','S_DIAN','S_MA','S_FENG'])if(factions[fid]&&!factions[fid].eliminated)unitedFront.push(fid);
+  // 历史外交交战态（1925春全国处于脆弱对峙冷战，避免首季全图乱打！）
+  if(t>=6&&t<15){addWar('S_KMT','S_ZHI');addWar('S_KMT','S_SUN');addWar('S_KMT','S_LU');}
+  if(t>=26&&t<49){addWar('F_JP','S_FENG');}
+  if(t>=49){for(const fid of unitedFront)addWar('F_JP',fid);if(!unitedFront.includes('S_KMT'))addWar('F_JP','S_KMT');}
   if(!factions[me]||factions[me].eliminated||factions[me].isForeign)me=Object.keys(factions).find(fid=>!factions[fid].eliminated&&!factions[fid].isForeign)||'S_KMT';
-  return {t,seed,me,cities,factions,people,units,rails,railBuiltTurn:{},sieges:{},relations,pacts,unitedFront,winner:null,firedEvents:[],worldBook:[`开局节点：${formatDate(t)}。全图五十座重镇与六处列强驻点均已各有所属，美利坚合众国以纯外交席位居于场外。`,yr>=1931?'日军已于东三省及华北展开侵略，抗日民族统一战线与救亡图存成为时代主潮。':'军阀割据、列强角逐、铁路与实业亟待兴建，各派围绕法统正朔与现代化强军展开博弈。'],telegrams:[]};
+  return {t,seed,me,cities,factions,people,units,rails,railBuiltTurn:{},sieges:{},relations,pacts,wars,unitedFront,winner:null,firedEvents:[],battleHistory:[],worldBook:[`开局节点：${formatDate(t)}。全图五十座重镇与六处列强驻点各有所属，各派暂处对峙或局部交战态势。`,yr>=1931?'日军已逼近关内外，抗日救亡与工业内迁成为时代主潮。':'大本营须统筹派系权柄、军械产线与国家工程，待时势成熟再行挥师北进。'],telegrams:[]};
 }
 
 let _atlasCache=null;
-globalThis.DB=Object.freeze({VERSION:R.v,IMG_BASE:globalThis.WOS_IMG_BASE||'./img/',imgP:new Set(R.imgP||[]),imgC:new Set(R.imgC||[]),imgG:new Set(R.imgG||[]),sites,roads,factionsMeta:R.fac,systems:R.sys,techs:R.techs,policies:R.pol,peopleMeta,railKey,get atlas(){return _atlasCache||(_atlasCache=buildAtlasSVG());},atlasW:R.geo.w,atlasH:R.geo.H,MAX_T,SEASONS,formatDate,shortDate,yearOf,hash32,buildStart});
+globalThis.DB=Object.freeze({VERSION:R.v,IMG_BASE:globalThis.WOS_IMG_BASE||'./img/',imgP:new Set(R.imgP||[]),imgC:new Set(R.imgC||[]),imgG:new Set(R.imgG||[]),sites,roads,factionsMeta:R.fac,systems:R.sys,projects:R.proj,techs:R.proj,policies:R.pol,peopleMeta,railKey,get atlas(){return _atlasCache||(_atlasCache=buildAtlasSVG());},atlasW:R.geo.w,atlasH:R.geo.H,MAX_T,SEASONS,formatDate,shortDate,yearOf,hash32,buildStart});
 })();
 """
 
