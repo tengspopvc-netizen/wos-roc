@@ -1,4 +1,4 @@
-/* WORLD OS · 民国沙盘 (WOS-ROC v0.2) 城市插画、人物肖像、可点击词典与游戏手册 */
+/* WORLD OS · 民国沙盘 (WOS-ROC v1.0) 城市插画、人物肖像、可点击词典与游戏手册 */
 (() => {
 'use strict';
 
@@ -274,7 +274,7 @@ function personSVG(p) {
     <circle cx="36.8" cy="31" r="3.6" fill="none" stroke="#473a2c" stroke-width="0.95"/>
     <line x1="30.8" y1="31" x2="33.2" y2="31" stroke="#473a2c" stroke-width="0.9"/>` : '';
 
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="${p?.name || '人物'}肖像">
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" preserveAspectRatio="xMidYMid slice" role="img" aria-label="${p?.name || '人物'}肖像">
 <rect width="64" height="64" fill="${bg}"/>
 <circle cx="32" cy="28" r="26" fill="${uni}" opacity="0.10"/>
 <rect x="28" y="39" width="8" height="8" fill="${skin}"/>
@@ -286,8 +286,6 @@ ${eyeSvg}${glassSvg}
 <path d="M28.2 40.2 Q32 ${isFemale ? '41.8' : '40.8'} 35.8 40.2" fill="none" stroke="${isFemale ? '#a14338' : '#7b5342'}" stroke-width="1.05" stroke-linecap="round"/>
 ${hairFace}
 ${body}
-<rect x="1" y="1" width="62" height="62" rx="4" fill="none" stroke="#b5965e" stroke-width="1.6"/>
-<rect x="3" y="3" width="58" height="58" rx="2.5" fill="none" stroke="#fff7e2" stroke-width="0.6" opacity="0.6"/>
 </svg>`;
   _personCache[key] = svg;
   return svg;
