@@ -1,0 +1,282 @@
+[
+ {
+  "id": "C01",
+  "name": "沈阳",
+  "prompt": "Chinese Republic-era 1920s \"yuefenpai\" calendar poster style landscape illustration, warm gongbi meticulous painting with soft airbrushed gradients, muted warm palette of cinnabar red, ochre, jade green, cream and dusk gold. Wide cinematic panoramic banner composition, horizon low, period-accurate 1920s-30s details only. No text, no letters, no signs with writing, no watermark, no frame. Mukden (Shenyang) in 1928: the Qing imperial palace golden-tiled roofs beside the new Japanese-built railway station, Fengtian arsenal chimneys, horse carts in snow-dusted streets."
+ },
+ {
+  "id": "C02",
+  "name": "长春",
+  "prompt": "Chinese Republic-era 1920s \"yuefenpai\" calendar poster style landscape illustration, warm gongbi meticulous painting with soft airbrushed gradients, muted warm palette of cinnabar red, ochre, jade green, cream and dusk gold. Wide cinematic panoramic banner composition, horizon low, period-accurate 1920s-30s details only. No text, no letters, no signs with writing, no watermark, no frame. Changchun in 1930: wide boulevards, the South Manchuria Railway station, endless golden sorghum and soybean fields on the outskirts, steam locomotive."
+ },
+ {
+  "id": "C03",
+  "name": "哈尔滨",
+  "prompt": "Chinese Republic-era 1920s \"yuefenpai\" calendar poster style landscape illustration, warm gongbi meticulous painting with soft airbrushed gradients, muted warm palette of cinnabar red, ochre, jade green, cream and dusk gold. Wide cinematic panoramic banner composition, horizon low, period-accurate 1920s-30s details only. No text, no letters, no signs with writing, no watermark, no frame. Harbin in 1928: onion-domed St. Sophia Orthodox church, Russian art nouveau buildings on Zhongyang Street, Songhua river with ice, droshky carriages."
+ },
+ {
+  "id": "C04",
+  "name": "齐齐哈尔",
+  "prompt": "Chinese Republic-era 1920s \"yuefenpai\" calendar poster style landscape illustration, warm gongbi meticulous painting with soft airbrushed gradients, muted warm palette of cinnabar red, ochre, jade green, cream and dusk gold. Wide cinematic panoramic banner composition, horizon low, period-accurate 1920s-30s details only. No text, no letters, no signs with writing, no watermark, no frame. Qiqihar in 1925: frontier town on the vast northeast grassland, herds of horses, low brick walls, distant Greater Khingan hills, cold clear sky."
+ },
+ {
+  "id": "C05",
+  "name": "锦州",
+  "prompt": "Chinese Republic-era 1920s \"yuefenpai\" calendar poster style landscape illustration, warm gongbi meticulous painting with soft airbrushed gradients, muted warm palette of cinnabar red, ochre, jade green, cream and dusk gold. Wide cinematic panoramic banner composition, horizon low, period-accurate 1920s-30s details only. No text, no letters, no signs with writing, no watermark, no frame. Jinzhou in 1930: walled city at the Liaoxi corridor between mountains and sea, railway line passing the old gate tower, autumn sorghum."
+ },
+ {
+  "id": "C06",
+  "name": "承德",
+  "prompt": "Chinese Republic-era 1920s \"yuefenpai\" calendar poster style landscape illustration, warm gongbi meticulous painting with soft airbrushed gradients, muted warm palette of cinnabar red, ochre, jade green, cream and dusk gold. Wide cinematic panoramic banner composition, horizon low, period-accurate 1920s-30s details only. No text, no letters, no signs with writing, no watermark, no frame. Chengde in 1925: the Chengde Mountain Resort and Putuo Zongcheng temple on rugged hills, Qingchui peak rock pillar, misty valleys."
+ },
+ {
+  "id": "C07",
+  "name": "北平",
+  "prompt": "Chinese Republic-era 1920s \"yuefenpai\" calendar poster style landscape illustration, warm gongbi meticulous painting with soft airbrushed gradients, muted warm palette of cinnabar red, ochre, jade green, cream and dusk gold. Wide cinematic panoramic banner composition, horizon low, period-accurate 1920s-30s details only. No text, no letters, no signs with writing, no watermark, no frame. Peking in 1925: the Forbidden City golden roofs and Zhengyangmen gate tower, camel caravans and rickshaws along the old city wall, autumn sky."
+ },
+ {
+  "id": "C08",
+  "name": "天津",
+  "prompt": "Chinese Republic-era 1920s \"yuefenpai\" calendar poster style landscape illustration, warm gongbi meticulous painting with soft airbrushed gradients, muted warm palette of cinnabar red, ochre, jade green, cream and dusk gold. Wide cinematic panoramic banner composition, horizon low, period-accurate 1920s-30s details only. No text, no letters, no signs with writing, no watermark, no frame. Tianjin in 1928: the Hai river lined with European concession buildings, the Jiefang iron bridge, cargo steamers and junks, gas lamps."
+ },
+ {
+  "id": "C09",
+  "name": "保定",
+  "prompt": "Chinese Republic-era 1920s \"yuefenpai\" calendar poster style landscape illustration, warm gongbi meticulous painting with soft airbrushed gradients, muted warm palette of cinnabar red, ochre, jade green, cream and dusk gold. Wide cinematic panoramic banner composition, horizon low, period-accurate 1920s-30s details only. No text, no letters, no signs with writing, no watermark, no frame. Baoding in 1925: the old provincial governor's yamen, Baoding Military Academy drill ground with cadets, Lotus Pond garden, northern plain."
+ },
+ {
+  "id": "C10",
+  "name": "石家庄",
+  "prompt": "Chinese Republic-era 1920s \"yuefenpai\" calendar poster style landscape illustration, warm gongbi meticulous painting with soft airbrushed gradients, muted warm palette of cinnabar red, ochre, jade green, cream and dusk gold. Wide cinematic panoramic banner composition, horizon low, period-accurate 1920s-30s details only. No text, no letters, no signs with writing, no watermark, no frame. Shijiazhuang in 1930: busy railway junction town with the Zhengtai railway, coal wagons and steam locomotives, low brick warehouses, flat north China plain."
+ },
+ {
+  "id": "C11",
+  "name": "太原",
+  "prompt": "Chinese Republic-era 1920s \"yuefenpai\" calendar poster style landscape illustration, warm gongbi meticulous painting with soft airbrushed gradients, muted warm palette of cinnabar red, ochre, jade green, cream and dusk gold. Wide cinematic panoramic banner composition, horizon low, period-accurate 1920s-30s details only. No text, no letters, no signs with writing, no watermark, no frame. Taiyuan in 1930: walled Shanxi capital with Taiyuan arsenal chimneys, the twin pagodas of Yongzuo temple, loess hills, mule carts."
+ },
+ {
+  "id": "C12",
+  "name": "大同",
+  "prompt": "Chinese Republic-era 1920s \"yuefenpai\" calendar poster style landscape illustration, warm gongbi meticulous painting with soft airbrushed gradients, muted warm palette of cinnabar red, ochre, jade green, cream and dusk gold. Wide cinematic panoramic banner composition, horizon low, period-accurate 1920s-30s details only. No text, no letters, no signs with writing, no watermark, no frame. Datong in 1925: Yungang grottoes giant Buddha carved in sandstone cliffs, the old city walls and Nine Dragon Screen, coal carts."
+ },
+ {
+  "id": "C13",
+  "name": "济南",
+  "prompt": "Chinese Republic-era 1920s \"yuefenpai\" calendar poster style landscape illustration, warm gongbi meticulous painting with soft airbrushed gradients, muted warm palette of cinnabar red, ochre, jade green, cream and dusk gold. Wide cinematic panoramic banner composition, horizon low, period-accurate 1920s-30s details only. No text, no letters, no signs with writing, no watermark, no frame. Jinan in 1928: Daming lake with willows, Baotu spring, German-built railway station with clock tower, Mount Qianfo in the background."
+ },
+ {
+  "id": "C14",
+  "name": "张家口",
+  "prompt": "Chinese Republic-era 1920s \"yuefenpai\" calendar poster style landscape illustration, warm gongbi meticulous painting with soft airbrushed gradients, muted warm palette of cinnabar red, ochre, jade green, cream and dusk gold. Wide cinematic panoramic banner composition, horizon low, period-accurate 1920s-30s details only. No text, no letters, no signs with writing, no watermark, no frame. Kalgan (Zhangjiakou) in 1925: the Dajingmen gate in the Great Wall, camel caravans of the tea road to Mongolia, rocky mountains."
+ },
+ {
+  "id": "C15",
+  "name": "归绥",
+  "prompt": "Chinese Republic-era 1920s \"yuefenpai\" calendar poster style landscape illustration, warm gongbi meticulous painting with soft airbrushed gradients, muted warm palette of cinnabar red, ochre, jade green, cream and dusk gold. Wide cinematic panoramic banner composition, horizon low, period-accurate 1920s-30s details only. No text, no letters, no signs with writing, no watermark, no frame. Guisui (Hohhot) in 1925: Dazhao lamasery with golden roofs, Mongolian yurts and horse herds on the grassland, Yinshan mountains."
+ },
+ {
+  "id": "C16",
+  "name": "银川",
+  "prompt": "Chinese Republic-era 1920s \"yuefenpai\" calendar poster style landscape illustration, warm gongbi meticulous painting with soft airbrushed gradients, muted warm palette of cinnabar red, ochre, jade green, cream and dusk gold. Wide cinematic panoramic banner composition, horizon low, period-accurate 1920s-30s details only. No text, no letters, no signs with writing, no watermark, no frame. Ningxia (Yinchuan) in 1930: Haibao pagoda, Yellow river irrigation canals and green paddies, Helan mountains, desert edge."
+ },
+ {
+  "id": "C17",
+  "name": "西安",
+  "prompt": "Chinese Republic-era 1920s \"yuefenpai\" calendar poster style landscape illustration, warm gongbi meticulous painting with soft airbrushed gradients, muted warm palette of cinnabar red, ochre, jade green, cream and dusk gold. Wide cinematic panoramic banner composition, horizon low, period-accurate 1920s-30s details only. No text, no letters, no signs with writing, no watermark, no frame. Xi'an in 1930: the massive Ming city wall and Bell Tower, Big Wild Goose Pagoda, loess plateau, ox carts on dusty roads."
+ },
+ {
+  "id": "C18",
+  "name": "延安",
+  "prompt": "Chinese Republic-era 1920s \"yuefenpai\" calendar poster style landscape illustration, warm gongbi meticulous painting with soft airbrushed gradients, muted warm palette of cinnabar red, ochre, jade green, cream and dusk gold. Wide cinematic panoramic banner composition, horizon low, period-accurate 1920s-30s details only. No text, no letters, no signs with writing, no watermark, no frame. Yan'an in 1937: Baota pagoda on the hill above the Yan river, loess cliffs with cave dwellings (yaodong), terraced fields."
+ },
+ {
+  "id": "C19",
+  "name": "兰州",
+  "prompt": "Chinese Republic-era 1920s \"yuefenpai\" calendar poster style landscape illustration, warm gongbi meticulous painting with soft airbrushed gradients, muted warm palette of cinnabar red, ochre, jade green, cream and dusk gold. Wide cinematic panoramic banner composition, horizon low, period-accurate 1920s-30s details only. No text, no letters, no signs with writing, no watermark, no frame. Lanzhou in 1930: the Zhongshan iron bridge across the Yellow river, sheepskin rafts, Baita mountain white pagoda, waterwheels."
+ },
+ {
+  "id": "C20",
+  "name": "西宁",
+  "prompt": "Chinese Republic-era 1920s \"yuefenpai\" calendar poster style landscape illustration, warm gongbi meticulous painting with soft airbrushed gradients, muted warm palette of cinnabar red, ochre, jade green, cream and dusk gold. Wide cinematic panoramic banner composition, horizon low, period-accurate 1920s-30s details only. No text, no letters, no signs with writing, no watermark, no frame. Xining in 1930: Kumbum (Ta'er) monastery golden roofs, Tibetan and Hui traders with yaks and horses, high plateau mountains."
+ },
+ {
+  "id": "C21",
+  "name": "酒泉",
+  "prompt": "Chinese Republic-era 1920s \"yuefenpai\" calendar poster style landscape illustration, warm gongbi meticulous painting with soft airbrushed gradients, muted warm palette of cinnabar red, ochre, jade green, cream and dusk gold. Wide cinematic panoramic banner composition, horizon low, period-accurate 1920s-30s details only. No text, no letters, no signs with writing, no watermark, no frame. Suzhou (Jiuquan) in 1930: Jiayuguan fortress at the western end of the Great Wall, Gobi desert, snow-capped Qilian mountains, camel caravan."
+ },
+ {
+  "id": "C22",
+  "name": "迪化",
+  "prompt": "Chinese Republic-era 1920s \"yuefenpai\" calendar poster style landscape illustration, warm gongbi meticulous painting with soft airbrushed gradients, muted warm palette of cinnabar red, ochre, jade green, cream and dusk gold. Wide cinematic panoramic banner composition, horizon low, period-accurate 1920s-30s details only. No text, no letters, no signs with writing, no watermark, no frame. Tihwa (Urumqi) in 1930: Red Mountain pagoda, Uyghur bazaar with domed mosque, snow-capped Bogda peak, poplar trees."
+ },
+ {
+  "id": "C23",
+  "name": "康定",
+  "prompt": "Chinese Republic-era 1920s \"yuefenpai\" calendar poster style landscape illustration, warm gongbi meticulous painting with soft airbrushed gradients, muted warm palette of cinnabar red, ochre, jade green, cream and dusk gold. Wide cinematic panoramic banner composition, horizon low, period-accurate 1920s-30s details only. No text, no letters, no signs with writing, no watermark, no frame. Tachienlu (Kangding) in 1930: mountain town in a deep gorge with rushing stream, Tibetan-style houses, tea porters, snow peaks of Gongga."
+ },
+ {
+  "id": "C24",
+  "name": "拉萨",
+  "prompt": "Chinese Republic-era 1920s \"yuefenpai\" calendar poster style landscape illustration, warm gongbi meticulous painting with soft airbrushed gradients, muted warm palette of cinnabar red, ochre, jade green, cream and dusk gold. Wide cinematic panoramic banner composition, horizon low, period-accurate 1920s-30s details only. No text, no letters, no signs with writing, no watermark, no frame. Lhasa in 1930: the Potala Palace on Red Hill, prayer flags, Tibetan pilgrims and yaks, barley fields, deep blue high-altitude sky."
+ },
+ {
+  "id": "C25",
+  "name": "徐州",
+  "prompt": "Chinese Republic-era 1920s \"yuefenpai\" calendar poster style landscape illustration, warm gongbi meticulous painting with soft airbrushed gradients, muted warm palette of cinnabar red, ochre, jade green, cream and dusk gold. Wide cinematic panoramic banner composition, horizon low, period-accurate 1920s-30s details only. No text, no letters, no signs with writing, no watermark, no frame. Xuzhou in 1930: strategic railway crossroads of the Jinpu and Longhai lines, Yunlong hill, ancient battlefield plains, troop trains."
+ },
+ {
+  "id": "C26",
+  "name": "蚌埠",
+  "prompt": "Chinese Republic-era 1920s \"yuefenpai\" calendar poster style landscape illustration, warm gongbi meticulous painting with soft airbrushed gradients, muted warm palette of cinnabar red, ochre, jade green, cream and dusk gold. Wide cinematic panoramic banner composition, horizon low, period-accurate 1920s-30s details only. No text, no letters, no signs with writing, no watermark, no frame. Bengbu in 1930: Huai river railway bridge of the Tianjin-Pukou line, grain barges, flat fertile plains."
+ },
+ {
+  "id": "C27",
+  "name": "南京",
+  "prompt": "Chinese Republic-era 1920s \"yuefenpai\" calendar poster style landscape illustration, warm gongbi meticulous painting with soft airbrushed gradients, muted warm palette of cinnabar red, ochre, jade green, cream and dusk gold. Wide cinematic panoramic banner composition, horizon low, period-accurate 1920s-30s details only. No text, no letters, no signs with writing, no watermark, no frame. Nanking in 1930: Sun Yat-sen Mausoleum on Purple Mountain, the Ming city wall and Xuanwu lake, Zhongshan road with plane trees."
+ },
+ {
+  "id": "C28",
+  "name": "上海",
+  "prompt": "Chinese Republic-era 1920s \"yuefenpai\" calendar poster style landscape illustration, warm gongbi meticulous painting with soft airbrushed gradients, muted warm palette of cinnabar red, ochre, jade green, cream and dusk gold. Wide cinematic panoramic banner composition, horizon low, period-accurate 1920s-30s details only. No text, no letters, no signs with writing, no watermark, no frame. Shanghai Bund in 1930: neoclassical bank buildings and the Customs House clock tower, Huangpu river with steamships and sampans, trams."
+ },
+ {
+  "id": "C29",
+  "name": "杭州",
+  "prompt": "Chinese Republic-era 1920s \"yuefenpai\" calendar poster style landscape illustration, warm gongbi meticulous painting with soft airbrushed gradients, muted warm palette of cinnabar red, ochre, jade green, cream and dusk gold. Wide cinematic panoramic banner composition, horizon low, period-accurate 1920s-30s details only. No text, no letters, no signs with writing, no watermark, no frame. Hangzhou in 1930: West Lake with Leifeng pagoda and Baoshu pagoda, Su causeway willows, small boats, misty hills."
+ },
+ {
+  "id": "C30",
+  "name": "宁波",
+  "prompt": "Chinese Republic-era 1920s \"yuefenpai\" calendar poster style landscape illustration, warm gongbi meticulous painting with soft airbrushed gradients, muted warm palette of cinnabar red, ochre, jade green, cream and dusk gold. Wide cinematic panoramic banner composition, horizon low, period-accurate 1920s-30s details only. No text, no letters, no signs with writing, no watermark, no frame. Ningbo in 1925: Tianyi pavilion library, Yong river wharves crowded with junks and coastal steamers, merchant houses."
+ },
+ {
+  "id": "C31",
+  "name": "安庆",
+  "prompt": "Chinese Republic-era 1920s \"yuefenpai\" calendar poster style landscape illustration, warm gongbi meticulous painting with soft airbrushed gradients, muted warm palette of cinnabar red, ochre, jade green, cream and dusk gold. Wide cinematic panoramic banner composition, horizon low, period-accurate 1920s-30s details only. No text, no letters, no signs with writing, no watermark, no frame. Anking in 1930: Zhenfeng pagoda overlooking the Yangtze river, fortified riverbank, junks under sail."
+ },
+ {
+  "id": "C32",
+  "name": "南昌",
+  "prompt": "Chinese Republic-era 1920s \"yuefenpai\" calendar poster style landscape illustration, warm gongbi meticulous painting with soft airbrushed gradients, muted warm palette of cinnabar red, ochre, jade green, cream and dusk gold. Wide cinematic panoramic banner composition, horizon low, period-accurate 1920s-30s details only. No text, no letters, no signs with writing, no watermark, no frame. Nanchang in 1927: Tengwang pavilion on the Gan river, old city gates, rice fields and boats."
+ },
+ {
+  "id": "C33",
+  "name": "瑞金",
+  "prompt": "Chinese Republic-era 1920s \"yuefenpai\" calendar poster style landscape illustration, warm gongbi meticulous painting with soft airbrushed gradients, muted warm palette of cinnabar red, ochre, jade green, cream and dusk gold. Wide cinematic panoramic banner composition, horizon low, period-accurate 1920s-30s details only. No text, no letters, no signs with writing, no watermark, no frame. Ruijin in 1932: red-earth hills of southern Jiangxi, Hakka village with ancestral hall, terraced paddies and camphor trees, misty mountains."
+ },
+ {
+  "id": "C34",
+  "name": "开封",
+  "prompt": "Chinese Republic-era 1920s \"yuefenpai\" calendar poster style landscape illustration, warm gongbi meticulous painting with soft airbrushed gradients, muted warm palette of cinnabar red, ochre, jade green, cream and dusk gold. Wide cinematic panoramic banner composition, horizon low, period-accurate 1920s-30s details only. No text, no letters, no signs with writing, no watermark, no frame. Kaifeng in 1930: the Iron pagoda and Dragon pavilion, the old Song capital walls, Yellow river dikes, ox carts."
+ },
+ {
+  "id": "C35",
+  "name": "郑州",
+  "prompt": "Chinese Republic-era 1920s \"yuefenpai\" calendar poster style landscape illustration, warm gongbi meticulous painting with soft airbrushed gradients, muted warm palette of cinnabar red, ochre, jade green, cream and dusk gold. Wide cinematic panoramic banner composition, horizon low, period-accurate 1920s-30s details only. No text, no letters, no signs with writing, no watermark, no frame. Chengchow (Zhengzhou) in 1930: crossing of the Peking-Hankow and Longhai railways, the Erqi area, cotton warehouses, steam trains."
+ },
+ {
+  "id": "C36",
+  "name": "洛阳",
+  "prompt": "Chinese Republic-era 1920s \"yuefenpai\" calendar poster style landscape illustration, warm gongbi meticulous painting with soft airbrushed gradients, muted warm palette of cinnabar red, ochre, jade green, cream and dusk gold. Wide cinematic panoramic banner composition, horizon low, period-accurate 1920s-30s details only. No text, no letters, no signs with writing, no watermark, no frame. Loyang in 1925: Longmen grottoes giant Buddha by the Yi river, White Horse temple, ancient capital hills."
+ },
+ {
+  "id": "C37",
+  "name": "汉口",
+  "prompt": "Chinese Republic-era 1920s \"yuefenpai\" calendar poster style landscape illustration, warm gongbi meticulous painting with soft airbrushed gradients, muted warm palette of cinnabar red, ochre, jade green, cream and dusk gold. Wide cinematic panoramic banner composition, horizon low, period-accurate 1920s-30s details only. No text, no letters, no signs with writing, no watermark, no frame. Hankow in 1930: the Hankow Bund with the Customs House clock tower, Yangtze river steamers, Hanyang arsenal chimneys across the river."
+ },
+ {
+  "id": "C38",
+  "name": "宜昌",
+  "prompt": "Chinese Republic-era 1920s \"yuefenpai\" calendar poster style landscape illustration, warm gongbi meticulous painting with soft airbrushed gradients, muted warm palette of cinnabar red, ochre, jade green, cream and dusk gold. Wide cinematic panoramic banner composition, horizon low, period-accurate 1920s-30s details only. No text, no letters, no signs with writing, no watermark, no frame. Ichang (Yichang) in 1930: gateway to the Yangtze Three Gorges, steep limestone cliffs, river steamers and trackers hauling junks."
+ },
+ {
+  "id": "C39",
+  "name": "长沙",
+  "prompt": "Chinese Republic-era 1920s \"yuefenpai\" calendar poster style landscape illustration, warm gongbi meticulous painting with soft airbrushed gradients, muted warm palette of cinnabar red, ochre, jade green, cream and dusk gold. Wide cinematic panoramic banner composition, horizon low, period-accurate 1920s-30s details only. No text, no letters, no signs with writing, no watermark, no frame. Changsha in 1925: Yuelu mountain and Aiwan pavilion with red maples, Orange Isle in the Xiang river, junks."
+ },
+ {
+  "id": "C40",
+  "name": "衡阳",
+  "prompt": "Chinese Republic-era 1920s \"yuefenpai\" calendar poster style landscape illustration, warm gongbi meticulous painting with soft airbrushed gradients, muted warm palette of cinnabar red, ochre, jade green, cream and dusk gold. Wide cinematic panoramic banner composition, horizon low, period-accurate 1920s-30s details only. No text, no letters, no signs with writing, no watermark, no frame. Hengyang in 1930: Huiyan peak above the Xiang river, Mount Heng in the distance, railway bridge, rice terraces."
+ },
+ {
+  "id": "C41",
+  "name": "福州",
+  "prompt": "Chinese Republic-era 1920s \"yuefenpai\" calendar poster style landscape illustration, warm gongbi meticulous painting with soft airbrushed gradients, muted warm palette of cinnabar red, ochre, jade green, cream and dusk gold. Wide cinematic panoramic banner composition, horizon low, period-accurate 1920s-30s details only. No text, no letters, no signs with writing, no watermark, no frame. Foochow in 1925: Min river with Mawei naval shipyard, Wushan white and black pagodas, banyan trees, sampans."
+ },
+ {
+  "id": "C42",
+  "name": "厦门",
+  "prompt": "Chinese Republic-era 1920s \"yuefenpai\" calendar poster style landscape illustration, warm gongbi meticulous painting with soft airbrushed gradients, muted warm palette of cinnabar red, ochre, jade green, cream and dusk gold. Wide cinematic panoramic banner composition, horizon low, period-accurate 1920s-30s details only. No text, no letters, no signs with writing, no watermark, no frame. Amoy (Xiamen) in 1930: Gulangyu island colonial villas, harbor with steamers and fishing junks, Nanputuo temple, granite hills."
+ },
+ {
+  "id": "C43",
+  "name": "广州",
+  "prompt": "Chinese Republic-era 1920s \"yuefenpai\" calendar poster style landscape illustration, warm gongbi meticulous painting with soft airbrushed gradients, muted warm palette of cinnabar red, ochre, jade green, cream and dusk gold. Wide cinematic panoramic banner composition, horizon low, period-accurate 1920s-30s details only. No text, no letters, no signs with writing, no watermark, no frame. Canton in 1925: Pearl River waterfront with Cantonese qilou arcade buildings, Haizhu iron bridge, junks and steam launches, banyan trees."
+ },
+ {
+  "id": "C44",
+  "name": "桂林",
+  "prompt": "Chinese Republic-era 1920s \"yuefenpai\" calendar poster style landscape illustration, warm gongbi meticulous painting with soft airbrushed gradients, muted warm palette of cinnabar red, ochre, jade green, cream and dusk gold. Wide cinematic panoramic banner composition, horizon low, period-accurate 1920s-30s details only. No text, no letters, no signs with writing, no watermark, no frame. Kweilin in 1930: dramatic karst limestone peaks along the Li river, bamboo rafts with cormorant fishermen, misty green."
+ },
+ {
+  "id": "C45",
+  "name": "南宁",
+  "prompt": "Chinese Republic-era 1920s \"yuefenpai\" calendar poster style landscape illustration, warm gongbi meticulous painting with soft airbrushed gradients, muted warm palette of cinnabar red, ochre, jade green, cream and dusk gold. Wide cinematic panoramic banner composition, horizon low, period-accurate 1920s-30s details only. No text, no letters, no signs with writing, no watermark, no frame. Nanning in 1930: Yong river with stilt houses and boats, tropical banana groves, low hills of southern Guangxi."
+ },
+ {
+  "id": "C46",
+  "name": "海口",
+  "prompt": "Chinese Republic-era 1920s \"yuefenpai\" calendar poster style landscape illustration, warm gongbi meticulous painting with soft airbrushed gradients, muted warm palette of cinnabar red, ochre, jade green, cream and dusk gold. Wide cinematic panoramic banner composition, horizon low, period-accurate 1920s-30s details only. No text, no letters, no signs with writing, no watermark, no frame. Hoihow (Haikou) in 1930: tropical port with coconut palms, Xiuying fort cannons, qilou arcade streets, junks in turquoise sea."
+ },
+ {
+  "id": "C47",
+  "name": "重庆",
+  "prompt": "Chinese Republic-era 1920s \"yuefenpai\" calendar poster style landscape illustration, warm gongbi meticulous painting with soft airbrushed gradients, muted warm palette of cinnabar red, ochre, jade green, cream and dusk gold. Wide cinematic panoramic banner composition, horizon low, period-accurate 1920s-30s details only. No text, no letters, no signs with writing, no watermark, no frame. Chungking in 1938: mountain city of stilted houses climbing steep cliffs at the confluence of the Yangtze and Jialing rivers, river steamers, fog."
+ },
+ {
+  "id": "C48",
+  "name": "成都",
+  "prompt": "Chinese Republic-era 1920s \"yuefenpai\" calendar poster style landscape illustration, warm gongbi meticulous painting with soft airbrushed gradients, muted warm palette of cinnabar red, ochre, jade green, cream and dusk gold. Wide cinematic panoramic banner composition, horizon low, period-accurate 1920s-30s details only. No text, no letters, no signs with writing, no watermark, no frame. Chengtu in 1930: Wuhou shrine and Qingyang temple, teahouses and bamboo, Funan river, fertile Sichuan plain."
+ },
+ {
+  "id": "C49",
+  "name": "贵阳",
+  "prompt": "Chinese Republic-era 1920s \"yuefenpai\" calendar poster style landscape illustration, warm gongbi meticulous painting with soft airbrushed gradients, muted warm palette of cinnabar red, ochre, jade green, cream and dusk gold. Wide cinematic panoramic banner composition, horizon low, period-accurate 1920s-30s details only. No text, no letters, no signs with writing, no watermark, no frame. Kweiyang in 1930: Jiaxiu pavilion on the Nanming river, green karst hills, Miao villagers, misty plateau."
+ },
+ {
+  "id": "C50",
+  "name": "昆明",
+  "prompt": "Chinese Republic-era 1920s \"yuefenpai\" calendar poster style landscape illustration, warm gongbi meticulous painting with soft airbrushed gradients, muted warm palette of cinnabar red, ochre, jade green, cream and dusk gold. Wide cinematic panoramic banner composition, horizon low, period-accurate 1920s-30s details only. No text, no letters, no signs with writing, no watermark, no frame. Kunming in 1930: Dian lake with sailboats, Western Hills, Jinma Biji memorial archways, the Yunnan-Haiphong narrow-gauge railway train."
+ },
+ {
+  "id": "F01",
+  "name": "旅大",
+  "prompt": "Chinese Republic-era 1920s \"yuefenpai\" calendar poster style landscape illustration, warm gongbi meticulous painting with soft airbrushed gradients, muted warm palette of cinnabar red, ochre, jade green, cream and dusk gold. Wide cinematic panoramic banner composition, horizon low, period-accurate 1920s-30s details only. No text, no letters, no signs with writing, no watermark, no frame. Port Arthur and Dairen in 1930: Japanese-administered naval harbor with warships, Dairen's Western-style central square buildings, rocky coast."
+ },
+ {
+  "id": "F02",
+  "name": "台北",
+  "prompt": "Chinese Republic-era 1920s \"yuefenpai\" calendar poster style landscape illustration, warm gongbi meticulous painting with soft airbrushed gradients, muted warm palette of cinnabar red, ochre, jade green, cream and dusk gold. Wide cinematic panoramic banner composition, horizon low, period-accurate 1920s-30s details only. No text, no letters, no signs with writing, no watermark, no frame. Taihoku (Taipei) in 1935: Japanese colonial Governor-General's office tower, palm-lined boulevards, rickshaws, green mountains."
+ },
+ {
+  "id": "F03",
+  "name": "香港",
+  "prompt": "Chinese Republic-era 1920s \"yuefenpai\" calendar poster style landscape illustration, warm gongbi meticulous painting with soft airbrushed gradients, muted warm palette of cinnabar red, ochre, jade green, cream and dusk gold. Wide cinematic panoramic banner composition, horizon low, period-accurate 1920s-30s details only. No text, no letters, no signs with writing, no watermark, no frame. Hong Kong in 1930: Victoria Harbour with steamships and junks, colonial buildings on the waterfront, Victoria Peak, Star Ferry."
+ },
+ {
+  "id": "F04",
+  "name": "北海",
+  "prompt": "Chinese Republic-era 1920s \"yuefenpai\" calendar poster style landscape illustration, warm gongbi meticulous painting with soft airbrushed gradients, muted warm palette of cinnabar red, ochre, jade green, cream and dusk gold. Wide cinematic panoramic banner composition, horizon low, period-accurate 1920s-30s details only. No text, no letters, no signs with writing, no watermark, no frame. Kwangchowan (Zhanjiang) in 1930: French concession port with colonial villas, palm trees, French gunboat in the bay."
+ },
+ {
+  "id": "F05",
+  "name": "胶州",
+  "prompt": "Chinese Republic-era 1920s \"yuefenpai\" calendar poster style landscape illustration, warm gongbi meticulous painting with soft airbrushed gradients, muted warm palette of cinnabar red, ochre, jade green, cream and dusk gold. Wide cinematic panoramic banner composition, horizon low, period-accurate 1920s-30s details only. No text, no letters, no signs with writing, no watermark, no frame. Tsingtao in 1925: red-roofed German colonial houses, St. Michael's cathedral twin spires, Zhanqiao pier into the sea, Laoshan hills."
+ },
+ {
+  "id": "F06",
+  "name": "海参崴",
+  "prompt": "Chinese Republic-era 1920s \"yuefenpai\" calendar poster style landscape illustration, warm gongbi meticulous painting with soft airbrushed gradients, muted warm palette of cinnabar red, ochre, jade green, cream and dusk gold. Wide cinematic panoramic banner composition, horizon low, period-accurate 1920s-30s details only. No text, no letters, no signs with writing, no watermark, no frame. Vladivostok in 1930: Golden Horn bay with Soviet naval ships, hillside Russian buildings, Trans-Siberian railway terminus station."
+ }
+]

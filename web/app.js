@@ -1,4 +1,4 @@
-/* WORLD OS · 民国沙盘 (WOS-ROC v0.2) 主交互逻辑
+/* WORLD OS · 民国沙盘 (WOS-ROC v1.0) 主交互逻辑
    包含：游戏手册、75+可点击专业词典、56城插画与454人物肖像、无河有机舆图与铁路层、
    反选/高亮切换、政经法案与公债通胀、16项科技树、25支编制与5v5/属地/加装槽。 */
 (() => {
@@ -14,7 +14,10 @@ const fmt = n => Math.round(n || 0).toLocaleString('zh-CN');
 const pct = p => Math.round((p || 0) * 100) + '%';
 const sumSoldiers = us => us.reduce((a, u) => a + (u.soldiers || 0), 0);
 const T = (k, label) => Glossary.term(k, label);
-const avatar = (p, sm = false) => p ? `<div class="avatar${sm ? ' sm' : ''}">${Art.personSVG(p)}</div>` : `<div class="avatar${sm ? ' sm' : ''}" style="display:grid;place-items:center;font-size:11px;color:#806f50">空缺</div>`;
+const imgBase = () => DB.IMG_BASE || './img/';
+const avatar = (p, sm = false) => p
+  ? `<div class="avatar${sm ? ' sm' : ''}">${Art.personSVG(p)}${DB.imgP?.has(p.id) ? `<img src="${imgBase()}p/${esc(p.id)}.webp" loading="lazy" alt="" onerror="this.remove()">` : ''}</div>`
+  : `<div class="avatar${sm ? ' sm' : ''}" style="display:grid;place-items:center;font-size:11px;color:#806f50">空缺</div>`;
 
 const ICONS = {
   舆图: 'M3 6l6-3 6 3 6-3v15l-6 3-6-3-6 3zm6-3v15m6-12v15',
@@ -31,7 +34,7 @@ const stats = arr => `<div class="stats">${arr.map(([a, b]) => `<div class="stat
 const optHtml = (v, label, sel = false) => `<option value="${esc(v)}" ${sel ? 'selected' : ''}>${esc(label)}</option>`;
 
 const TABS = ['舆图','政经','科技','军务','人事','电报'];
-const APP_VERSION = DB.VERSION || '0.2';
+const APP_VERSION = DB.VERSION || '1.0';
 const STORE_KEY = 'wos.roc.save';
 const canStore = (() => {
   try { const k = '__wos_probe__'; localStorage.setItem(k, '1'); localStorage.removeItem(k); return true; }
@@ -47,7 +50,7 @@ function migrateSave(obj) {
   if (!obj || typeof obj !== 'object' || !obj.s?.cities || !obj.s?.factions || !obj.s.factions[obj.s.me]) return null;
   const oldVer = obj.appVersion || '0.1';
   const st = obj.s;
-  // 若玩家留存的是未操作过的 v0.1 初始第0回合档，自动升级至崭新的 v0.2 开局
+  // 若玩家留存的是未操作过的 v0.1 初始第0回合档，自动升级至崭新的当前版本开局
   if (oldVer === '0.1' && (st.t || 0) === (obj.startT || 0) && !(obj.orders?.length) && !(obj.edits?.length) && !obj.eventDone) {
     return newSave(st.t || 0, st.me || 'S_KMT');
   }
@@ -259,12 +262,18 @@ function paintMap() {
   // 1. 领土色块 + 势力高亮反选
   for (const el of q('#counties [data-id]')) {
     const cid = el.dataset.id, h = ownerOf(cid);
-    const col = isRail ? '#e8dcc0' : (s.factions[h]?.color || '#dfd1b1');
+    const col = isRail ? '#ece2c8' : (s.factions[h]?.color || '#dfd1b1');
     const dim = filterFaction && h !== filterFaction;
     el.setAttribute('fill', col);
-    el.setAttribute('fill-opacity', isRail ? '0.88' : (dim ? '0.22' : (h === me ? '0.94' : '0.82')));
-    el.setAttribute('stroke', cid === selected ? '#ffe987' : (isRail ? '#9e8f70' : 'none'));
-    el.setAttribute('stroke-width', cid === selected ? '2.4' : (isRail ? '0.5' : '0'));
+    el.setAttribute('fill-opacity', isRail ? '0.9' : (dim ? '0.16' : (h === me ? '0.9' : '0.76')));
+    el.setAttribute('stroke', cid === selected ? '#9f3020' : (isRail ? '#a89676' : 'none'));
+    el.setAttribute('stroke-width', cid === selected ? '2.2' : (isRail ? '0.5' : '0'));
+  }
+  // 城池徽章：内圈着所属势力色
+  for (const el of q('#sites use[data-id]')) {
+    const h = ownerOf(el.dataset.id);
+    el.setAttribute('fill', s.factions[h]?.color || '#b8a482');
+    el.style.opacity = (filterFaction && h !== filterFaction && el.dataset.id !== selected) ? '0.5' : '1';
   }
   // 2. 动态无缝势力国界（同势力内部弱化融为一体，异势力外边界粗线勾勒）
   for (const el of q('#frontiers path')) {
@@ -274,15 +283,15 @@ function paintMap() {
       el.setAttribute('stroke-width', '0.55');
       el.setAttribute('stroke-opacity', '0.45');
     } else if (oa === ob) {
-      el.setAttribute('stroke', '#ffffff');
-      el.setAttribute('stroke-width', '0.45');
-      el.setAttribute('stroke-opacity', '0.24');
+      el.setAttribute('stroke', '#fffaf0');
+      el.setAttribute('stroke-width', '0.5');
+      el.setAttribute('stroke-opacity', '0.38');
     } else {
       const selTouch = (el.dataset.a === selected || el.dataset.b === selected);
       const filtTouch = filterFaction && (oa === filterFaction || ob === filterFaction);
-      el.setAttribute('stroke', selTouch ? '#ffe987' : (filtTouch ? '#fff0c0' : '#1b2b28'));
-      el.setAttribute('stroke-width', selTouch ? '2.4' : (filtTouch ? '2.0' : '1.35'));
-      el.setAttribute('stroke-opacity', '0.92');
+      el.setAttribute('stroke', selTouch ? '#9f3020' : (filtTouch ? '#6e2417' : '#2b2418'));
+      el.setAttribute('stroke-width', selTouch ? '2.2' : (filtTouch ? '1.9' : '1.15'));
+      el.setAttribute('stroke-opacity', '0.9');
     }
   }
   // 3. 动态多级铁路与陆路图层
@@ -337,15 +346,20 @@ function paintMap() {
     }
     subTxt.textContent = subStr;
     g.style.opacity = (filterFaction && h !== filterFaction && !isSel) ? '0.45' : '1';
+    const fc = s.factions[h]?.color || '#b8a482';
+    stripe.setAttribute('fill', fc);
     if (isSel) {
-      bg.setAttribute('fill', '#ffe285'); bg.setAttribute('stroke', '#7a3316'); bg.setAttribute('stroke-width', '1.8');
-      stripe.setAttribute('fill', '#cf933c'); nameTxt.setAttribute('fill', '#17312c'); subTxt.setAttribute('fill', '#1e2c26');
+      bg.setAttribute('fill', '#9f3020'); bg.setAttribute('fill-opacity', '1'); bg.setAttribute('stroke', '#f0cf86'); bg.setAttribute('stroke-width', '1.1');
+      nameTxt.setAttribute('fill', '#fff3d4'); nameTxt.setAttribute('stroke', '#9f3020');
+      stripe.setAttribute('stroke', '#f0cf86'); subTxt.setAttribute('fill', '#1d170e');
     } else if (isMine) {
-      bg.setAttribute('fill', '#173b36'); bg.setAttribute('stroke', '#f5d288'); bg.setAttribute('stroke-width', '1.1');
-      stripe.setAttribute('fill', s.factions[h]?.color || '#2f5f9e'); nameTxt.setAttribute('fill', '#fff3d4'); subTxt.setAttribute('fill', '#ffffff');
+      bg.setAttribute('fill', '#fbf3dc'); bg.setAttribute('fill-opacity', '0.94'); bg.setAttribute('stroke', '#b08840'); bg.setAttribute('stroke-width', '0.9');
+      nameTxt.setAttribute('fill', '#163632'); nameTxt.setAttribute('stroke', '#fbf3dc');
+      stripe.setAttribute('stroke', '#163632'); subTxt.setAttribute('fill', '#1d170e');
     } else {
-      bg.setAttribute('fill', '#fcf3dc'); bg.setAttribute('stroke', '#364a44'); bg.setAttribute('stroke-width', '0.72');
-      stripe.setAttribute('fill', s.factions[h]?.color || '#b8a482'); nameTxt.setAttribute('fill', '#193530'); subTxt.setAttribute('fill', '#fff9ea');
+      bg.setAttribute('fill', 'none'); bg.setAttribute('stroke', 'none');
+      nameTxt.setAttribute('fill', '#221b12'); nameTxt.setAttribute('stroke', '#fbf5e3');
+      stripe.setAttribute('stroke', '#4a3a22'); subTxt.setAttribute('fill', '#1d170e');
     }
   }
 
@@ -386,6 +400,7 @@ function renderCityDrawer() {
   $('info').innerHTML = `
     <div class="city-banner-wrap">
       ${Art.citySVG(cid)}
+      ${DB.imgC?.has(cid) ? `<img class="city-photo" src="${imgBase()}c/${esc(cid)}.webp" loading="lazy" alt="" onerror="this.remove()">` : ''}
       <div class="city-banner-shade">
         <div class="over">${esc(meta.region)} · ${esc(meta.prov)}${s.sieges?.[cid] ? ` · 受围第${s.sieges[cid].round}季` : ''}</div>
         <div class="row">
