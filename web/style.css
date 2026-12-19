@@ -1,4 +1,4 @@
-/* WORLD OS · 民国沙盘 (WOS-ROC v0.2) 精修视觉样式
+/* WORLD OS · 民国沙盘 (WOS-ROC v1.0) 精修视觉样式
    青墨军政底色 · 暖宣纸与复古双线铜框 · 朱砂官印 · 城市插画与人物肖像 · 词典浮窗 */
 * { box-sizing: border-box; }
 :root {
@@ -155,7 +155,7 @@ header {
 main, #field { position: relative; flex: 1; min-height: 0; overflow: hidden; }
 #field, #map, #page { position: absolute; inset: 0; }
 #map {
-  overflow: hidden; background: #164044;
+  overflow: hidden; background: #c8d6d0;
   touch-action: none; user-select: none; cursor: grab;
 }
 #map:active { cursor: grabbing; }
@@ -206,10 +206,11 @@ main, #field { position: relative; flex: 1; min-height: 0; overflow: hidden; }
 }
 body.wide-mode #info { left: 16px; right: auto; top: 52px; bottom: auto; width: 356px; max-height: calc(100% - 68px); }
 .city-banner-wrap {
-  position: relative; width: 100%; height: 78px; overflow: hidden;
+  position: relative; width: 100%; height: 102px; overflow: hidden;
   border-bottom: 1.5px solid #c3a670; background: #1c3a37; flex: none;
 }
 .city-banner-wrap svg { width: 100%; height: 100%; display: block; }
+.city-banner-wrap img.city-photo { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: center 42%; display: block; }
 .city-banner-shade {
   position: absolute; inset: 0; z-index: 1; pointer-events: none;
   background: linear-gradient(180deg, rgba(10, 26, 24, 0.12) 0%, rgba(10, 26, 24, 0.68) 100%);
@@ -298,12 +299,17 @@ body.wide-mode .grid2 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
 .card-btn.col { display: block; }
 .avatar {
-  width: 46px; height: 46px; border-radius: 6px; border: 1px solid #a98b55;
+  position: relative; width: 46px; height: 58px; border-radius: 5px; border: 1.5px solid #b5914d;
   flex: none; overflow: hidden; background: #efe4ca;
-  box-shadow: 0 1px 3px rgba(24, 20, 12, 0.16);
+  box-shadow: 0 2px 5px rgba(24, 20, 12, 0.2);
 }
-.avatar.sm { width: 34px; height: 34px; border-radius: 5px; }
+.avatar.sm { width: 34px; height: 43px; border-radius: 4px; }
+.avatar::after {
+  content: ""; position: absolute; inset: 2px; border: 1px solid rgba(255, 242, 204, 0.72);
+  border-radius: 3px; pointer-events: none; z-index: 2;
+}
 .avatar svg { width: 100%; height: 100%; display: block; }
+.avatar img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: center 16%; display: block; z-index: 1; }
 .entry { padding: 7px 0; border-bottom: 1px dashed #d5c5a3; font-size: 12.5px; overflow-wrap: anywhere; }
 .entry:last-child { border-bottom: 0; }
 .unitrow {
