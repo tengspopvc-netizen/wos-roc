@@ -1,0 +1,8 @@
+{
+  "name": "民国沙盘 · WORLD OS",
+  "short_name": "民国沙盘",
+  "display": "standalone",
+  "background_color": "#0e2b2b",
+  "theme_color": "#112f2e",
+  "start_url": "./index.html"
+}
