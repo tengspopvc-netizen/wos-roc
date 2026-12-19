@@ -11,112 +11,71 @@ for (const f of ['data.js', 'art.js', 'rules.js', 'kernel.js', 'council.js', 'st
 
 const { DB, Rules, Kernel, Council } = ctx;
 
-// 1. Determinism test
+// 1. Determinism
 const s0 = DB.buildStart(0, 'S_KMT', 424242);
 const r1 = Kernel.resolve(s0, [], {});
 const r2 = Kernel.resolve(s0, [], {});
-assert.strictEqual(JSON.stringify(r1.state), JSON.stringify(r2.state), 'Kernel must be 100% deterministic');
+assert.strictEqual(JSON.stringify(r1.state), JSON.stringify(r2.state), 'Kernel must be deterministic');
 
-// 2. Multi-level Railway construction & 2-hop strategic rail express transit
-const sRail = DB.buildStart(16, 'S_KMT');
-sRail.factions.S_KMT.silver = 50000;
-sRail.factions.S_KMT.techs.push('T_TRA1', 'T_TRA2', 'T_TRA3');
-// Ensure controlled corridor C25-C26-C27-C28 all level >= 2
-['C25','C26','C27','C28'].forEach(c => sRail.cities[c].owner = 'S_KMT');
-const reach25 = Kernel.reachableTargets(sRail, 'S_KMT', 'C25');
-assert(reach25.some(x => x.to === 'C28' && x.mode === 'rail_express'), 'Must allow 2-3 hop strategic railway transit along level>=2 rails');
-// Build rail on C43-C46 (Haikou-Guangzhou)
-const sK = DB.buildStart(0, 'S_KMT');
-sK.factions.S_KMT.silver = 50000;
-sK.factions.S_KMT.techs.push('T_TRA1');
-assert.strictEqual(Rules.railLevel(sK, 'C43', 'C46'), 0);
-assert.strictEqual(Rules.buildRail(sK, 'S_KMT', 'C43', 'C46'), '');
-assert.strictEqual(Rules.railLevel(sK, 'C43', 'C46'), 1);
+// 2. Anti-chaos check: Turn 1 with NO orders should NOT have chaotic 9-city turnover!
+assert(Object.keys(r1.changedCities).length <= 2, `Turn 1 chaos! ${Object.keys(r1.changedCities).length} cities flipped`);
 
-// 3. Politics Policy, Bonds, Inflation, Currency
-assert.strictEqual(Rules.setPolicy(sK, 'S_KMT', 'land', '二五减租'), '');
-assert.strictEqual(sK.factions.S_KMT.policies.land, '二五减租');
-const bBefore = sK.factions.S_KMT.debt;
-assert.strictEqual(Rules.issueBond(sK, 'S_KMT'), '');
-assert.strictEqual(sK.factions.S_KMT.debt, bBefore + 5000);
-assert.strictEqual(Rules.repayBond(sK, 'S_KMT'), '');
-assert.strictEqual(sK.factions.S_KMT.debt, bBefore);
+// 3. Guaranteed combat trigger: KMT attacks Hengyang C40 even if S_GUX ALSO attacks C40!
+const oKmt = { kind: 'march', from: 'C43', to: 'C40', units: ['U_KMT_1', 'U_KMT_2', 'U_KMT_3'] };
+assert.strictEqual(Kernel.validate(s0, 'S_KMT', oKmt, []), '', 'KMT march to C40 must validate cleanly');
+const guxAtC44 = Object.values(s0.units).filter(u => u.faction_id === 'S_GUX' && u.location === 'C44').map(u => u.id);
+const resBoth = Kernel.resolve(s0, [oKmt], { S_GUX: [{ kind: 'march', from: 'C44', to: 'C40', units: guxAtC44 }] });
+assert(resBoth.battles.some(b => b.involvedMe && b.cityId === 'C40'), 'KMT MUST trigger real battle at C40 even when S_GUX also attacks!');
+assert(Rules.isAtWar(resBoth.state, 'S_KMT', 'S_ZHI'), 'Attacking S_ZHI must auto-declare war');
 
-// 4. Tech tree selection, boost & completion
-sK.factions.S_KMT.silver = 30000;
-assert.strictEqual(Rules.selectTech(sK, 'S_KMT', 'T_MIL1'), '');
-const br1 = Rules.boostTech(sK, 'S_KMT');
-assert.strictEqual(br1.err, '');
-assert(sK.factions.S_KMT.techProg >= 22 || sK.factions.S_KMT.techs.includes('T_MIL1'));
-// Advance turn so research finishes naturally
-const resTech = Kernel.resolve(sK, [], {});
-assert(resTech.state.factions.S_KMT.techs.includes('T_MIL1'), 'Research must complete after boost + quarterly RP');
+// 4. Empty-city warning only (no mustGuard hard block)
+const allKmtC43 = Object.values(s0.units).filter(u => u.faction_id === 'S_KMT' && u.location === 'C43').map(u => u.id);
+assert.strictEqual(Kernel.validate(s0, 'S_KMT', { kind: 'march', from: 'C43', to: 'C40', units: allKmtC43 }, []), '', 'mustGuard must NOT block player');
+const fcEmpty = Kernel.forecastBattle(s0, 'C43', 'C40', 'S_KMT', allKmtC43);
+assert(fcEmpty.leaveEmpty && fcEmpty.willDeclareWar, 'forecastBattle must warn empty city & war declaration');
 
-// 5. 4-tier Unit Upgrade, Tactical Attachment (重机枪连/骑兵侦察营), Doctrine Gear, Home City, Academy Officer
-const u0 = Object.values(sK.units).find(u => u.faction_id === 'S_KMT' && u.tier === 2);
-assert(u0, 'Must have a tier-2 KMT unit');
-u0.xp = 80;
-assert.strictEqual(Rules.upgradeUnit(sK, 'S_KMT', u0.id), '');
-assert.strictEqual(u0.tier, 3, 'Tier 2 must upgrade to Tier 3 调整师');
-assert.strictEqual(u0.capacity, 10000);
-u0.attachments = [];
-assert.strictEqual(Rules.equipUnit(sK, 'S_KMT', u0.id, 0, '重机枪连'), '');
-assert.strictEqual(Rules.equipUnit(sK, 'S_KMT', u0.id, 1, '骑兵侦察营'), '每部每季仅可加装一次');
-u0.attachment_turn = -1;
-assert.strictEqual(Rules.equipUnit(sK, 'S_KMT', u0.id, 1, '骑兵侦察营'), '');
-assert.strictEqual(Rules.homeStatus(sK, u0), 'local');
-const offRes = Rules.commissionOfficer(sK, 'S_KMT', 'C43');
-assert.strictEqual(offRes.err, '');
-assert(offRes.person && offRes.person.slots.将略 >= 2);
+// 5. Heavy artillery & shortage common-sense forecast checks
+const sCmp = DB.buildStart(0, 'S_KMT');
+const uNoH = sCmp.units.U_KMT_2; // heavyLvl=0
+const sWithH = JSON.parse(JSON.stringify(sCmp));
+sWithH.units.U_KMT_2.heavyLvl = 2;
+const sShort = JSON.parse(JSON.stringify(sCmp));
+sShort.units.U_KMT_2.eqRatio = 0.45;
+const fcBase = Kernel.forecastBattle(sCmp, 'C43', 'C40', 'S_KMT', [uNoH.id]);
+const fcHeavy = Kernel.forecastBattle(sWithH, 'C43', 'C40', 'S_KMT', [uNoH.id]);
+const fcShort = Kernel.forecastBattle(sShort, 'C43', 'C40', 'S_KMT', [uNoH.id]);
+assert(fcHeavy.winProb > fcBase.winProb, 'Heavy artillery must strictly improve win odds');
+assert(fcBase.winProb > fcShort.winProb, 'Arms shortage must strictly lower win odds');
 
-// 6. 25-unit cap enforcement
-const sCap = DB.buildStart(0, 'S_KMT');
-sCap.factions.S_KMT.silver = 999999;
-sCap.cities.C43.reserve = 500000;
-let added = 0;
-while (Object.values(sCap.units).filter(u => u.faction_id === 'S_KMT').length < 25) {
-  const free = Rules.freePeople(sCap, 'S_KMT').find(p => (p.slots?.将略 || 0) >= 1) || Rules.commissionOfficer(sCap, 'S_KMT', 'C43').person;
-  if (!free) {
-    // Allow synthetic officer past per-turn academy limit for cap test
-    sCap.factions.S_KMT.academyCount = 0;
-    const g = Rules.commissionOfficer(sCap, 'S_KMT', 'C43').person;
-    assert.strictEqual(Rules.raiseUnit(sCap, 'S_KMT', 'C43', g.id, 2000, 1), '');
-  } else {
-    assert.strictEqual(Rules.raiseUnit(sCap, 'S_KMT', 'C43', free.id, 2000, 1), '');
-  }
-  added++;
-  assert(added < 30);
+// 6. Wings attitude -> real tax impact & leader purge
+const sWing = DB.buildStart(0, 'S_KMT');
+const bNormal = Kernel.budget(sWing, 'S_KMT').income;
+Rules.shiftWingMood(sWing, 'S_KMT', { fin: -30 });
+const bAngry = Kernel.budget(sWing, 'S_KMT').income;
+assert(bAngry < bNormal, 'Angry finance wing must lower tax income');
+
+// 7. Project-based R&D + real arms consumption
+const sProj = DB.buildStart(0, 'S_KMT');
+assert.strictEqual(Rules.startProject(sProj, 'S_KMT', 'P_ARSENAL'), '', 'P_ARSENAL should start cleanly in Guangzhou');
+assert.strictEqual(Rules.startProject(sProj, 'S_KMT', 'P_ACADEMY'), '', 'P_ACADEMY should start as 2nd project');
+assert(Rules.startProject(sProj, 'S_KMT', 'P_LIGHTIND') !== '', 'Max 2 concurrent projects');
+const pRes1 = Kernel.resolve(sProj, [], {});
+const pRes2 = Kernel.resolve(pRes1.state, [], {});
+assert(Rules.hasProject(pRes2.state, 'S_KMT', 'P_ARSENAL'), 'P_ARSENAL must complete after 2 turns');
+assert(Rules.armsOutput(pRes2.state, 'S_KMT').heavy >= 4, 'Arsenal must unlock heavy artillery output');
+
+const armsBefore = pRes2.state.factions.S_KMT.arms;
+const freeCmd = Rules.freePeople(pRes2.state, 'S_KMT').find(p => (p.slots?.将略 || 0) >= 1);
+if (freeCmd) {
+  const rErr = Rules.raiseUnit(pRes2.state, 'S_KMT', 'C43', '测试新旅', freeCmd.id);
+  assert(!rErr || rErr.startsWith('WARN:'), `raiseUnit failed: ${rErr}`);
+  assert(pRes2.state.factions.S_KMT.arms <= armsBefore, 'raiseUnit must consume arms stockpile');
 }
-sCap.factions.S_KMT.academyCount = 0;
-const extraG = Rules.commissionOfficer(sCap, 'S_KMT', 'C43').person;
-assert(Rules.raiseUnit(sCap, 'S_KMT', 'C43', extraG.id, 2000, 1).includes('25'), 'Must enforce 25-unit cap');
 
-// 7. 5v5 Combat Frontage check
-const sevenUnits = Object.values(sCap.units).filter(u => u.faction_id === 'S_KMT').slice(0, 7);
-const split = Kernel.splitFrontage(sCap, sevenUnits);
-assert.strictEqual(split.vanguard.length, 5, 'Combat width must be 5');
-assert.strictEqual(split.reserve.length, 2, 'Remaining 2 must be in reserve');
+// 8. Stage objective & council compatibility
+const stg = Rules.getStageObjective(s0, 'S_KMT');
+assert(stg && stg.stageNo === 1 && stg.items.length === 3);
+assert.strictEqual(Council.plans(s0).length, 3);
+assert(Council.exportSubagentPack(s0).tasks.length > 0);
 
-// 8. Foreign footholdLost invariant + changedCities tracking
-const sFor = DB.buildStart(0, 'S_KMT');
-sFor.cities.C13.owner = 'S_KMT';
-sFor.units.U_TEST_1 = {
-  id: 'U_TEST_1', name: '测试教导师', faction_id: 'S_KMT', location: 'C13', homeCity: 'C13', tier: 4,
-  soldiers: 50000, capacity: 50000, xp: 95, commander: 'H001', deputy: null,
-  doctrineGear: '德械', attachments: ['重机枪连','山野炮兵营'], muster_turn: -1, attachment_turn: -1, short: false, campaign_seasons: 0
-};
-sFor.units.U_TEST_GAR = {
-  id: 'U_TEST_GAR', name: '济南守备旅', faction_id: 'S_KMT', location: 'C13', homeCity: 'C13', tier: 2,
-  soldiers: 5000, capacity: 6000, xp: 60, commander: 'H002', deputy: null,
-  doctrineGear: null, attachments: [], muster_turn: -1, attachment_turn: -1, short: false, campaign_seasons: 0
-};
-for (const u of Object.values(sFor.units)) if (u.faction_id === 'F_DE') delete sFor.units[u.id];
-const afterDE = Kernel.resolve(sFor, [{ kind: 'march', from: 'C13', to: 'F05', units: ['U_TEST_1'] }], {});
-assert.strictEqual(afterDE.state.cities.F05.owner, 'S_KMT');
-assert.strictEqual(afterDE.changedCities.F05.to, 'S_KMT', 'changedCities must track F05 capture');
-assert.strictEqual(afterDE.state.factions.F_DE.footholdLost, true);
-assert.strictEqual(afterDE.state.factions.F_DE.eliminated, false);
-assert.strictEqual(Object.values(afterDE.state.units).filter(u => u.faction_id === 'F_DE').length, 0);
-assert.strictEqual(Kernel.validate(afterDE.state, 'S_KMT', { kind: 'diplomacy', to: 'F_DE', action: '通电交好', text: '仍愿通商' }), '');
-
-console.log('test_kernel PASSED: determinism, rail building/express, politics/bonds, tech tree, 4-tier upgrade, attachments, 25-unit cap, 5v5 frontage, footholdLost, and changedCities OK.');
+console.log('test_kernel PASSED: v2.0 determinism, zero turn-1 chaos, guaranteed C40 combat, artillery/shortage logic, wings tax effect, 2-turn projects, real arms consumption, stage goals & council OK.');

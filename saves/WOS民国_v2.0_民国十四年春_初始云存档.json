@@ -1,6 +1,6 @@
 {
   "schema": "wos-roc-save-v2",
-  "appVersion": "1.0",
+  "appVersion": "2.0",
   "s": {
     "t": 0,
     "seed": 19250312,
@@ -637,7 +637,9 @@
         "footholdLost": false,
         "eliminated": false,
         "capital": "C43",
-        "silver": 22100,
+        "silver": 23600,
+        "arms": 85,
+        "heavy": 12,
         "nationalism": 62,
         "stability": 72,
         "legitimacy": 50,
@@ -667,10 +669,67 @@
         "currency": "silver",
         "debt": 0,
         "inflation": 4,
+        "completedProjects": [],
+        "activeProjects": [],
         "techs": [],
-        "activeTech": "T_TRA1",
-        "techProg": 0,
-        "techBoostTurn": -1,
+        "wings": [
+          {
+            "id": "mil",
+            "name": "黄埔军系",
+            "cliques": [
+              "黄埔系"
+            ],
+            "mood": 72,
+            "demand": "充足军费、重炮外械与军权统一"
+          },
+          {
+            "id": "left",
+            "name": "改组派/左翼",
+            "cliques": [
+              "改组派"
+            ],
+            "mood": 62,
+            "demand": "高民气、反帝统战与党权制衡"
+          },
+          {
+            "id": "elder",
+            "name": "元老西山派",
+            "cliques": [
+              "元老派",
+              "CC系"
+            ],
+            "mood": 58,
+            "demand": "维护法统与稳健清肃秩序"
+          },
+          {
+            "id": "fin",
+            "name": "江浙财团/政学",
+            "cliques": [
+              "财阀学界",
+              "留美学界",
+              "政学系",
+              "外交学界",
+              "实业学界"
+            ],
+            "mood": 56,
+            "demand": "控制通胀、稳固商埠与财政纪律"
+          },
+          {
+            "id": "local",
+            "name": "粤桂实力派",
+            "cliques": [
+              "桂系",
+              "粤系",
+              "川康系",
+              "滇黔系",
+              "西北系",
+              "晋绥系"
+            ],
+            "mood": 54,
+            "demand": "保留适当地方自治与按时发饷"
+          }
+        ],
+        "stageIdx": 0,
         "academyTurn": -1,
         "academyCount": 0
       },
@@ -687,7 +746,9 @@
         "footholdLost": false,
         "eliminated": false,
         "capital": "C01",
-        "silver": 28300,
+        "silver": 29300,
+        "arms": 148,
+        "heavy": 24,
         "nationalism": 50,
         "stability": 64,
         "legitimacy": 64,
@@ -721,10 +782,51 @@
         "currency": "silver",
         "debt": 0,
         "inflation": 4,
+        "completedProjects": [],
+        "activeProjects": [],
         "techs": [],
-        "activeTech": "T_IND1",
-        "techProg": 0,
-        "techBoostTurn": -1,
+        "wings": [
+          {
+            "id": "mil",
+            "name": "奉新少壮派",
+            "cliques": [
+              "奉新派"
+            ],
+            "mood": 60,
+            "demand": "整军兴业与收回利权"
+          },
+          {
+            "id": "elder",
+            "name": "奉旧元老派",
+            "cliques": [
+              "奉旧派"
+            ],
+            "mood": 66,
+            "demand": "稳控关外与尊崇旧将"
+          },
+          {
+            "id": "fin",
+            "name": "实业交通系",
+            "cliques": [
+              "实业学界",
+              "财阀学界",
+              "外交学界"
+            ],
+            "mood": 58,
+            "demand": "拓展兵工与铁路营收"
+          },
+          {
+            "id": "local",
+            "name": "关外地方派",
+            "cliques": [
+              "直鲁系",
+              "晋绥系"
+            ],
+            "mood": 52,
+            "demand": "保全防区财赋自主"
+          }
+        ],
+        "stageIdx": 0,
         "academyTurn": -1,
         "academyCount": 0
       },
@@ -741,7 +843,9 @@
         "footholdLost": false,
         "eliminated": false,
         "capital": "C35",
-        "silver": 28300,
+        "silver": 29300,
+        "arms": 184,
+        "heavy": 30,
         "nationalism": 50,
         "stability": 64,
         "legitimacy": 62,
@@ -768,10 +872,54 @@
         "currency": "silver",
         "debt": 0,
         "inflation": 4,
+        "completedProjects": [],
+        "activeProjects": [],
         "techs": [],
-        "activeTech": "T_TRA1",
-        "techProg": 0,
-        "techBoostTurn": -1,
+        "wings": [
+          {
+            "id": "mil",
+            "name": "直系军阀团",
+            "cliques": [
+              "直系"
+            ],
+            "mood": 64,
+            "demand": "按时发饷与扩编军备"
+          },
+          {
+            "id": "elder",
+            "name": "旧绅元老派",
+            "cliques": [
+              "元老派"
+            ],
+            "mood": 56,
+            "demand": "维持旧赋与地方安靖"
+          },
+          {
+            "id": "fin",
+            "name": "商埠实业派",
+            "cliques": [
+              "财阀学界",
+              "实业学界",
+              "政学系",
+              "留美学界",
+              "外交学界"
+            ],
+            "mood": 55,
+            "demand": "减厘通商与低通胀"
+          },
+          {
+            "id": "local",
+            "name": "防区督办派",
+            "cliques": [
+              "改组派",
+              "CC系",
+              "黄埔系"
+            ],
+            "mood": 54,
+            "demand": "保境安民与兵权自主"
+          }
+        ],
+        "stageIdx": 0,
         "academyTurn": -1,
         "academyCount": 0
       },
@@ -788,7 +936,9 @@
         "footholdLost": false,
         "eliminated": false,
         "capital": "C27",
-        "silver": 28300,
+        "silver": 29300,
+        "arms": 220,
+        "heavy": 36,
         "nationalism": 50,
         "stability": 64,
         "legitimacy": 50,
@@ -814,10 +964,54 @@
         "currency": "silver",
         "debt": 0,
         "inflation": 4,
+        "completedProjects": [],
+        "activeProjects": [],
         "techs": [],
-        "activeTech": "T_TRA1",
-        "techProg": 0,
-        "techBoostTurn": -1,
+        "wings": [
+          {
+            "id": "mil",
+            "name": "五省联军团",
+            "cliques": [
+              "联军系"
+            ],
+            "mood": 64,
+            "demand": "按时发饷与扩编军备"
+          },
+          {
+            "id": "elder",
+            "name": "旧绅元老派",
+            "cliques": [
+              "元老派"
+            ],
+            "mood": 56,
+            "demand": "维持旧赋与地方安靖"
+          },
+          {
+            "id": "fin",
+            "name": "商埠实业派",
+            "cliques": [
+              "财阀学界",
+              "实业学界",
+              "政学系",
+              "留美学界",
+              "外交学界"
+            ],
+            "mood": 55,
+            "demand": "减厘通商与低通胀"
+          },
+          {
+            "id": "local",
+            "name": "防区督办派",
+            "cliques": [
+              "改组派",
+              "CC系",
+              "黄埔系"
+            ],
+            "mood": 54,
+            "demand": "保境安民与兵权自主"
+          }
+        ],
+        "stageIdx": 0,
         "academyTurn": -1,
         "academyCount": 0
       },
@@ -834,7 +1028,9 @@
         "footholdLost": false,
         "eliminated": false,
         "capital": "C13",
-        "silver": 22100,
+        "silver": 23600,
+        "arms": 76,
+        "heavy": 12,
         "nationalism": 50,
         "stability": 72,
         "legitimacy": 50,
@@ -856,10 +1052,54 @@
         "currency": "silver",
         "debt": 0,
         "inflation": 4,
+        "completedProjects": [],
+        "activeProjects": [],
         "techs": [],
-        "activeTech": "T_TRA1",
-        "techProg": 0,
-        "techBoostTurn": -1,
+        "wings": [
+          {
+            "id": "mil",
+            "name": "直鲁督办团",
+            "cliques": [
+              "直鲁系"
+            ],
+            "mood": 64,
+            "demand": "按时发饷与扩编军备"
+          },
+          {
+            "id": "elder",
+            "name": "旧绅元老派",
+            "cliques": [
+              "元老派"
+            ],
+            "mood": 56,
+            "demand": "维持旧赋与地方安靖"
+          },
+          {
+            "id": "fin",
+            "name": "商埠实业派",
+            "cliques": [
+              "财阀学界",
+              "实业学界",
+              "政学系",
+              "留美学界",
+              "外交学界"
+            ],
+            "mood": 55,
+            "demand": "减厘通商与低通胀"
+          },
+          {
+            "id": "local",
+            "name": "防区督办派",
+            "cliques": [
+              "改组派",
+              "CC系",
+              "黄埔系"
+            ],
+            "mood": 54,
+            "demand": "保境安民与兵权自主"
+          }
+        ],
+        "stageIdx": 0,
         "academyTurn": -1,
         "academyCount": 0
       },
@@ -876,7 +1116,9 @@
         "footholdLost": false,
         "eliminated": false,
         "capital": "C07",
-        "silver": 28300,
+        "silver": 29300,
+        "arms": 148,
+        "heavy": 24,
         "nationalism": 50,
         "stability": 64,
         "legitimacy": 50,
@@ -906,10 +1148,54 @@
         "currency": "silver",
         "debt": 0,
         "inflation": 4,
+        "completedProjects": [],
+        "activeProjects": [],
         "techs": [],
-        "activeTech": "T_TRA1",
-        "techProg": 0,
-        "techBoostTurn": -1,
+        "wings": [
+          {
+            "id": "mil",
+            "name": "西北军将领",
+            "cliques": [
+              "西北系"
+            ],
+            "mood": 64,
+            "demand": "按时发饷与扩编军备"
+          },
+          {
+            "id": "elder",
+            "name": "旧绅元老派",
+            "cliques": [
+              "元老派"
+            ],
+            "mood": 56,
+            "demand": "维持旧赋与地方安靖"
+          },
+          {
+            "id": "fin",
+            "name": "商埠实业派",
+            "cliques": [
+              "财阀学界",
+              "实业学界",
+              "政学系",
+              "留美学界",
+              "外交学界"
+            ],
+            "mood": 55,
+            "demand": "减厘通商与低通胀"
+          },
+          {
+            "id": "local",
+            "name": "防区督办派",
+            "cliques": [
+              "改组派",
+              "CC系",
+              "黄埔系"
+            ],
+            "mood": 54,
+            "demand": "保境安民与兵权自主"
+          }
+        ],
+        "stageIdx": 0,
         "academyTurn": -1,
         "academyCount": 0
       },
@@ -926,7 +1212,9 @@
         "footholdLost": false,
         "eliminated": false,
         "capital": "C11",
-        "silver": 19900,
+        "silver": 20900,
+        "arms": 94,
+        "heavy": 15,
         "nationalism": 50,
         "stability": 64,
         "legitimacy": 50,
@@ -955,10 +1243,54 @@
         "currency": "silver",
         "debt": 0,
         "inflation": 4,
+        "completedProjects": [],
+        "activeProjects": [],
         "techs": [],
-        "activeTech": "T_TRA1",
-        "techProg": 0,
-        "techBoostTurn": -1,
+        "wings": [
+          {
+            "id": "mil",
+            "name": "晋绥系骨干",
+            "cliques": [
+              "晋绥系"
+            ],
+            "mood": 64,
+            "demand": "按时发饷与扩编军备"
+          },
+          {
+            "id": "elder",
+            "name": "旧绅元老派",
+            "cliques": [
+              "元老派"
+            ],
+            "mood": 56,
+            "demand": "维持旧赋与地方安靖"
+          },
+          {
+            "id": "fin",
+            "name": "商埠实业派",
+            "cliques": [
+              "财阀学界",
+              "实业学界",
+              "政学系",
+              "留美学界",
+              "外交学界"
+            ],
+            "mood": 55,
+            "demand": "减厘通商与低通胀"
+          },
+          {
+            "id": "local",
+            "name": "防区督办派",
+            "cliques": [
+              "改组派",
+              "CC系",
+              "黄埔系"
+            ],
+            "mood": 54,
+            "demand": "保境安民与兵权自主"
+          }
+        ],
+        "stageIdx": 0,
         "academyTurn": -1,
         "academyCount": 0
       },
@@ -975,7 +1307,9 @@
         "footholdLost": false,
         "eliminated": false,
         "capital": "C45",
-        "silver": 22100,
+        "silver": 23600,
+        "arms": 76,
+        "heavy": 12,
         "nationalism": 58,
         "stability": 72,
         "legitimacy": 50,
@@ -1002,10 +1336,54 @@
         "currency": "silver",
         "debt": 0,
         "inflation": 4,
+        "completedProjects": [],
+        "activeProjects": [],
         "techs": [],
-        "activeTech": "T_TRA1",
-        "techProg": 0,
-        "techBoostTurn": -1,
+        "wings": [
+          {
+            "id": "mil",
+            "name": "新桂系主力",
+            "cliques": [
+              "桂系"
+            ],
+            "mood": 64,
+            "demand": "按时发饷与扩编军备"
+          },
+          {
+            "id": "elder",
+            "name": "旧绅元老派",
+            "cliques": [
+              "元老派"
+            ],
+            "mood": 56,
+            "demand": "维持旧赋与地方安靖"
+          },
+          {
+            "id": "fin",
+            "name": "商埠实业派",
+            "cliques": [
+              "财阀学界",
+              "实业学界",
+              "政学系",
+              "留美学界",
+              "外交学界"
+            ],
+            "mood": 55,
+            "demand": "减厘通商与低通胀"
+          },
+          {
+            "id": "local",
+            "name": "防区督办派",
+            "cliques": [
+              "改组派",
+              "CC系",
+              "黄埔系"
+            ],
+            "mood": 54,
+            "demand": "保境安民与兵权自主"
+          }
+        ],
+        "stageIdx": 0,
         "academyTurn": -1,
         "academyCount": 0
       },
@@ -1022,7 +1400,9 @@
         "footholdLost": false,
         "eliminated": true,
         "capital": null,
-        "silver": 19300,
+        "silver": 20800,
+        "arms": 40,
+        "heavy": 6,
         "nationalism": 56,
         "stability": 72,
         "legitimacy": 50,
@@ -1042,10 +1422,54 @@
         "currency": "silver",
         "debt": 0,
         "inflation": 4,
+        "completedProjects": [],
+        "activeProjects": [],
         "techs": [],
-        "activeTech": "T_TRA1",
-        "techProg": 0,
-        "techBoostTurn": -1,
+        "wings": [
+          {
+            "id": "mil",
+            "name": "粤系实力派",
+            "cliques": [
+              "粤系"
+            ],
+            "mood": 64,
+            "demand": "按时发饷与扩编军备"
+          },
+          {
+            "id": "elder",
+            "name": "旧绅元老派",
+            "cliques": [
+              "元老派"
+            ],
+            "mood": 56,
+            "demand": "维持旧赋与地方安靖"
+          },
+          {
+            "id": "fin",
+            "name": "商埠实业派",
+            "cliques": [
+              "财阀学界",
+              "实业学界",
+              "政学系",
+              "留美学界",
+              "外交学界"
+            ],
+            "mood": 55,
+            "demand": "减厘通商与低通胀"
+          },
+          {
+            "id": "local",
+            "name": "防区督办派",
+            "cliques": [
+              "改组派",
+              "CC系",
+              "黄埔系"
+            ],
+            "mood": 54,
+            "demand": "保境安民与兵权自主"
+          }
+        ],
+        "stageIdx": 0,
         "academyTurn": -1,
         "academyCount": 0
       },
@@ -1062,7 +1486,9 @@
         "footholdLost": false,
         "eliminated": true,
         "capital": null,
-        "silver": 19300,
+        "silver": 20800,
+        "arms": 40,
+        "heavy": 6,
         "nationalism": 68,
         "stability": 72,
         "legitimacy": 50,
@@ -1084,10 +1510,41 @@
         "currency": "silver",
         "debt": 0,
         "inflation": 4,
+        "completedProjects": [],
+        "activeProjects": [],
         "techs": [],
-        "activeTech": "T_MIL1",
-        "techProg": 0,
-        "techBoostTurn": -1,
+        "wings": [
+          {
+            "id": "mil",
+            "name": "红军主力",
+            "cliques": [
+              "中共"
+            ],
+            "mood": 80,
+            "demand": "土地革命与运动歼敌"
+          },
+          {
+            "id": "left",
+            "name": "地方苏维埃",
+            "cliques": [
+              "改组派"
+            ],
+            "mood": 74,
+            "demand": "减租减息与基层动员"
+          },
+          {
+            "id": "fin",
+            "name": "统战知识界",
+            "cliques": [
+              "实业学界",
+              "外交学界",
+              "留美学界"
+            ],
+            "mood": 64,
+            "demand": "抗日统战与文化兴学"
+          }
+        ],
+        "stageIdx": 0,
         "academyTurn": -1,
         "academyCount": 0
       },
@@ -1104,7 +1561,9 @@
         "footholdLost": false,
         "eliminated": false,
         "capital": "C47",
-        "silver": 19900,
+        "silver": 20900,
+        "arms": 94,
+        "heavy": 15,
         "nationalism": 50,
         "stability": 64,
         "legitimacy": 50,
@@ -1130,10 +1589,54 @@
         "currency": "silver",
         "debt": 0,
         "inflation": 4,
+        "completedProjects": [],
+        "activeProjects": [],
         "techs": [],
-        "activeTech": "T_TRA1",
-        "techProg": 0,
-        "techBoostTurn": -1,
+        "wings": [
+          {
+            "id": "mil",
+            "name": "川康防区派",
+            "cliques": [
+              "川康系"
+            ],
+            "mood": 64,
+            "demand": "按时发饷与扩编军备"
+          },
+          {
+            "id": "elder",
+            "name": "旧绅元老派",
+            "cliques": [
+              "元老派"
+            ],
+            "mood": 56,
+            "demand": "维持旧赋与地方安靖"
+          },
+          {
+            "id": "fin",
+            "name": "商埠实业派",
+            "cliques": [
+              "财阀学界",
+              "实业学界",
+              "政学系",
+              "留美学界",
+              "外交学界"
+            ],
+            "mood": 55,
+            "demand": "减厘通商与低通胀"
+          },
+          {
+            "id": "local",
+            "name": "防区督办派",
+            "cliques": [
+              "改组派",
+              "CC系",
+              "黄埔系"
+            ],
+            "mood": 54,
+            "demand": "保境安民与兵权自主"
+          }
+        ],
+        "stageIdx": 0,
         "academyTurn": -1,
         "academyCount": 0
       },
@@ -1150,7 +1653,9 @@
         "footholdLost": false,
         "eliminated": false,
         "capital": "C50",
-        "silver": 22100,
+        "silver": 23600,
+        "arms": 76,
+        "heavy": 12,
         "nationalism": 50,
         "stability": 72,
         "legitimacy": 50,
@@ -1174,10 +1679,54 @@
         "currency": "silver",
         "debt": 0,
         "inflation": 4,
+        "completedProjects": [],
+        "activeProjects": [],
         "techs": [],
-        "activeTech": "T_TRA1",
-        "techProg": 0,
-        "techBoostTurn": -1,
+        "wings": [
+          {
+            "id": "mil",
+            "name": "滇黔护国派",
+            "cliques": [
+              "滇黔系"
+            ],
+            "mood": 64,
+            "demand": "按时发饷与扩编军备"
+          },
+          {
+            "id": "elder",
+            "name": "旧绅元老派",
+            "cliques": [
+              "元老派"
+            ],
+            "mood": 56,
+            "demand": "维持旧赋与地方安靖"
+          },
+          {
+            "id": "fin",
+            "name": "商埠实业派",
+            "cliques": [
+              "财阀学界",
+              "实业学界",
+              "政学系",
+              "留美学界",
+              "外交学界"
+            ],
+            "mood": 55,
+            "demand": "减厘通商与低通胀"
+          },
+          {
+            "id": "local",
+            "name": "防区督办派",
+            "cliques": [
+              "改组派",
+              "CC系",
+              "黄埔系"
+            ],
+            "mood": 54,
+            "demand": "保境安民与兵权自主"
+          }
+        ],
+        "stageIdx": 0,
         "academyTurn": -1,
         "academyCount": 0
       },
@@ -1194,7 +1743,9 @@
         "footholdLost": false,
         "eliminated": false,
         "capital": "C19",
-        "silver": 22700,
+        "silver": 23700,
+        "arms": 112,
+        "heavy": 18,
         "nationalism": 50,
         "stability": 64,
         "legitimacy": 50,
@@ -1219,10 +1770,54 @@
         "currency": "silver",
         "debt": 0,
         "inflation": 4,
+        "completedProjects": [],
+        "activeProjects": [],
         "techs": [],
-        "activeTech": "T_TRA1",
-        "techProg": 0,
-        "techBoostTurn": -1,
+        "wings": [
+          {
+            "id": "mil",
+            "name": "河西骑军派",
+            "cliques": [
+              "马家军"
+            ],
+            "mood": 64,
+            "demand": "按时发饷与扩编军备"
+          },
+          {
+            "id": "elder",
+            "name": "旧绅元老派",
+            "cliques": [
+              "元老派"
+            ],
+            "mood": 56,
+            "demand": "维持旧赋与地方安靖"
+          },
+          {
+            "id": "fin",
+            "name": "商埠实业派",
+            "cliques": [
+              "财阀学界",
+              "实业学界",
+              "政学系",
+              "留美学界",
+              "外交学界"
+            ],
+            "mood": 55,
+            "demand": "减厘通商与低通胀"
+          },
+          {
+            "id": "local",
+            "name": "防区督办派",
+            "cliques": [
+              "改组派",
+              "CC系",
+              "黄埔系"
+            ],
+            "mood": 54,
+            "demand": "保境安民与兵权自主"
+          }
+        ],
+        "stageIdx": 0,
         "academyTurn": -1,
         "academyCount": 0
       },
@@ -1239,7 +1834,9 @@
         "footholdLost": false,
         "eliminated": false,
         "capital": "C22",
-        "silver": 19300,
+        "silver": 20800,
+        "arms": 58,
+        "heavy": 9,
         "nationalism": 50,
         "stability": 72,
         "legitimacy": 50,
@@ -1264,10 +1861,54 @@
         "currency": "silver",
         "debt": 0,
         "inflation": 4,
+        "completedProjects": [],
+        "activeProjects": [],
         "techs": [],
-        "activeTech": "T_TRA1",
-        "techProg": 0,
-        "techBoostTurn": -1,
+        "wings": [
+          {
+            "id": "mil",
+            "name": "新疆省军派",
+            "cliques": [
+              "新疆系"
+            ],
+            "mood": 64,
+            "demand": "按时发饷与扩编军备"
+          },
+          {
+            "id": "elder",
+            "name": "旧绅元老派",
+            "cliques": [
+              "元老派"
+            ],
+            "mood": 56,
+            "demand": "维持旧赋与地方安靖"
+          },
+          {
+            "id": "fin",
+            "name": "商埠实业派",
+            "cliques": [
+              "财阀学界",
+              "实业学界",
+              "政学系",
+              "留美学界",
+              "外交学界"
+            ],
+            "mood": 55,
+            "demand": "减厘通商与低通胀"
+          },
+          {
+            "id": "local",
+            "name": "防区督办派",
+            "cliques": [
+              "改组派",
+              "CC系",
+              "黄埔系"
+            ],
+            "mood": 54,
+            "demand": "保境安民与兵权自主"
+          }
+        ],
+        "stageIdx": 0,
         "academyTurn": -1,
         "academyCount": 0
       },
@@ -1284,7 +1925,9 @@
         "footholdLost": false,
         "eliminated": false,
         "capital": "C24",
-        "silver": 19300,
+        "silver": 20800,
+        "arms": 58,
+        "heavy": 9,
         "nationalism": 50,
         "stability": 72,
         "legitimacy": 50,
@@ -1306,10 +1949,54 @@
         "currency": "silver",
         "debt": 0,
         "inflation": 4,
+        "completedProjects": [],
+        "activeProjects": [],
         "techs": [],
-        "activeTech": "T_TRA1",
-        "techProg": 0,
-        "techBoostTurn": -1,
+        "wings": [
+          {
+            "id": "mil",
+            "name": "噶厦地方派",
+            "cliques": [
+              "藏系"
+            ],
+            "mood": 64,
+            "demand": "按时发饷与扩编军备"
+          },
+          {
+            "id": "elder",
+            "name": "旧绅元老派",
+            "cliques": [
+              "元老派"
+            ],
+            "mood": 56,
+            "demand": "维持旧赋与地方安靖"
+          },
+          {
+            "id": "fin",
+            "name": "商埠实业派",
+            "cliques": [
+              "财阀学界",
+              "实业学界",
+              "政学系",
+              "留美学界",
+              "外交学界"
+            ],
+            "mood": 55,
+            "demand": "减厘通商与低通胀"
+          },
+          {
+            "id": "local",
+            "name": "防区督办派",
+            "cliques": [
+              "改组派",
+              "CC系",
+              "黄埔系"
+            ],
+            "mood": 54,
+            "demand": "保境安民与兵权自主"
+          }
+        ],
+        "stageIdx": 0,
         "academyTurn": -1,
         "academyCount": 0
       },
@@ -1326,7 +2013,9 @@
         "footholdLost": false,
         "eliminated": true,
         "capital": null,
-        "silver": 19300,
+        "silver": 20800,
+        "arms": 40,
+        "heavy": 6,
         "nationalism": 50,
         "stability": 72,
         "legitimacy": 50,
@@ -1346,10 +2035,54 @@
         "currency": "silver",
         "debt": 0,
         "inflation": 4,
+        "completedProjects": [],
+        "activeProjects": [],
         "techs": [],
-        "activeTech": "T_TRA1",
-        "techProg": 0,
-        "techBoostTurn": -1,
+        "wings": [
+          {
+            "id": "mil",
+            "name": "核心将领团",
+            "cliques": [
+              "实业学界"
+            ],
+            "mood": 64,
+            "demand": "按时发饷与扩编军备"
+          },
+          {
+            "id": "elder",
+            "name": "旧绅元老派",
+            "cliques": [
+              "元老派"
+            ],
+            "mood": 56,
+            "demand": "维持旧赋与地方安靖"
+          },
+          {
+            "id": "fin",
+            "name": "商埠实业派",
+            "cliques": [
+              "财阀学界",
+              "实业学界",
+              "政学系",
+              "留美学界",
+              "外交学界"
+            ],
+            "mood": 55,
+            "demand": "减厘通商与低通胀"
+          },
+          {
+            "id": "local",
+            "name": "防区督办派",
+            "cliques": [
+              "改组派",
+              "CC系",
+              "黄埔系"
+            ],
+            "mood": 54,
+            "demand": "保境安民与兵权自主"
+          }
+        ],
+        "stageIdx": 0,
         "academyTurn": -1,
         "academyCount": 0
       },
@@ -1366,7 +2099,9 @@
         "footholdLost": false,
         "eliminated": true,
         "capital": null,
-        "silver": 19300,
+        "silver": 20800,
+        "arms": 40,
+        "heavy": 6,
         "nationalism": 50,
         "stability": 72,
         "legitimacy": 50,
@@ -1386,10 +2121,54 @@
         "currency": "silver",
         "debt": 0,
         "inflation": 4,
+        "completedProjects": [],
+        "activeProjects": [],
         "techs": [],
-        "activeTech": "T_TRA1",
-        "techProg": 0,
-        "techBoostTurn": -1,
+        "wings": [
+          {
+            "id": "mil",
+            "name": "核心将领团",
+            "cliques": [
+              "实业学界"
+            ],
+            "mood": 64,
+            "demand": "按时发饷与扩编军备"
+          },
+          {
+            "id": "elder",
+            "name": "旧绅元老派",
+            "cliques": [
+              "元老派"
+            ],
+            "mood": 56,
+            "demand": "维持旧赋与地方安靖"
+          },
+          {
+            "id": "fin",
+            "name": "商埠实业派",
+            "cliques": [
+              "财阀学界",
+              "实业学界",
+              "政学系",
+              "留美学界",
+              "外交学界"
+            ],
+            "mood": 55,
+            "demand": "减厘通商与低通胀"
+          },
+          {
+            "id": "local",
+            "name": "防区督办派",
+            "cliques": [
+              "改组派",
+              "CC系",
+              "黄埔系"
+            ],
+            "mood": 54,
+            "demand": "保境安民与兵权自主"
+          }
+        ],
+        "stageIdx": 0,
         "academyTurn": -1,
         "academyCount": 0
       },
@@ -1407,6 +2186,8 @@
         "eliminated": false,
         "capital": "F01",
         "silver": 29000,
+        "arms": 160,
+        "heavy": 45,
         "nationalism": 52,
         "stability": 72,
         "legitimacy": 50,
@@ -1430,10 +2211,11 @@
         "currency": "silver",
         "debt": 0,
         "inflation": 4,
+        "completedProjects": [],
+        "activeProjects": [],
         "techs": [],
-        "activeTech": "T_TRA1",
-        "techProg": 0,
-        "techBoostTurn": -1,
+        "wings": [],
+        "stageIdx": 0,
         "academyTurn": -1,
         "academyCount": 0
       },
@@ -1451,6 +2233,8 @@
         "eliminated": false,
         "capital": "F03",
         "silver": 24500,
+        "arms": 160,
+        "heavy": 45,
         "nationalism": 52,
         "stability": 72,
         "legitimacy": 50,
@@ -1474,10 +2258,11 @@
         "currency": "silver",
         "debt": 0,
         "inflation": 4,
+        "completedProjects": [],
+        "activeProjects": [],
         "techs": [],
-        "activeTech": "T_TRA1",
-        "techProg": 0,
-        "techBoostTurn": -1,
+        "wings": [],
+        "stageIdx": 0,
         "academyTurn": -1,
         "academyCount": 0
       },
@@ -1495,6 +2280,8 @@
         "eliminated": false,
         "capital": "F04",
         "silver": 24500,
+        "arms": 160,
+        "heavy": 45,
         "nationalism": 52,
         "stability": 72,
         "legitimacy": 50,
@@ -1518,10 +2305,11 @@
         "currency": "silver",
         "debt": 0,
         "inflation": 4,
+        "completedProjects": [],
+        "activeProjects": [],
         "techs": [],
-        "activeTech": "T_TRA1",
-        "techProg": 0,
-        "techBoostTurn": -1,
+        "wings": [],
+        "stageIdx": 0,
         "academyTurn": -1,
         "academyCount": 0
       },
@@ -1539,6 +2327,8 @@
         "eliminated": false,
         "capital": "F05",
         "silver": 24500,
+        "arms": 160,
+        "heavy": 45,
         "nationalism": 52,
         "stability": 72,
         "legitimacy": 50,
@@ -1560,10 +2350,11 @@
         "currency": "silver",
         "debt": 0,
         "inflation": 4,
+        "completedProjects": [],
+        "activeProjects": [],
         "techs": [],
-        "activeTech": "T_IND1",
-        "techProg": 0,
-        "techBoostTurn": -1,
+        "wings": [],
+        "stageIdx": 0,
         "academyTurn": -1,
         "academyCount": 0
       },
@@ -1581,6 +2372,8 @@
         "eliminated": false,
         "capital": "F06",
         "silver": 24500,
+        "arms": 160,
+        "heavy": 45,
         "nationalism": 52,
         "stability": 72,
         "legitimacy": 50,
@@ -1605,10 +2398,11 @@
         "currency": "silver",
         "debt": 0,
         "inflation": 4,
+        "completedProjects": [],
+        "activeProjects": [],
         "techs": [],
-        "activeTech": "T_TRA1",
-        "techProg": 0,
-        "techBoostTurn": -1,
+        "wings": [],
+        "stageIdx": 0,
         "academyTurn": -1,
         "academyCount": 0
       },
@@ -1626,6 +2420,8 @@
         "eliminated": false,
         "capital": null,
         "silver": 0,
+        "arms": 0,
+        "heavy": 0,
         "nationalism": 52,
         "stability": 72,
         "legitimacy": 50,
@@ -1647,10 +2443,11 @@
         "currency": "silver",
         "debt": 0,
         "inflation": 4,
+        "completedProjects": [],
+        "activeProjects": [],
         "techs": [],
-        "activeTech": "T_TRA1",
-        "techProg": 0,
-        "techBoostTurn": -1,
+        "wings": [],
+        "stageIdx": 0,
         "academyTurn": -1,
         "academyCount": 0
       }
@@ -10450,6 +11247,8 @@
         "attachments": [
           "重机枪连"
         ],
+        "eqRatio": 1,
+        "heavyLvl": 0,
         "muster_turn": -1,
         "attachment_turn": -1,
         "short": false,
@@ -10472,6 +11271,8 @@
           "重机枪连",
           "迫击炮营"
         ],
+        "eqRatio": 0.96,
+        "heavyLvl": 0,
         "muster_turn": -1,
         "attachment_turn": -1,
         "short": false,
@@ -10486,7 +11287,7 @@
         "tier": 3,
         "soldiers": 8800,
         "capacity": 10000,
-        "xp": 70,
+        "xp": 72,
         "commander": "H021",
         "deputy": null,
         "doctrineGear": null,
@@ -10494,6 +11295,8 @@
           "重机枪连",
           "山野炮兵营"
         ],
+        "eqRatio": 1,
+        "heavyLvl": 1,
         "muster_turn": -1,
         "attachment_turn": -1,
         "short": false,
@@ -10515,6 +11318,8 @@
         "attachments": [
           "迫击炮营"
         ],
+        "eqRatio": 0.9,
+        "heavyLvl": 0,
         "muster_turn": -1,
         "attachment_turn": -1,
         "short": false,
@@ -10536,6 +11341,8 @@
         "attachments": [
           "重机枪连"
         ],
+        "eqRatio": 0.9,
+        "heavyLvl": 0,
         "muster_turn": -1,
         "attachment_turn": -1,
         "short": false,
@@ -10555,6 +11362,8 @@
         "deputy": null,
         "doctrineGear": null,
         "attachments": [],
+        "eqRatio": 0.88,
+        "heavyLvl": 0,
         "muster_turn": -1,
         "attachment_turn": -1,
         "short": false,
@@ -10577,6 +11386,8 @@
           "重机枪连",
           "山野炮兵营"
         ],
+        "eqRatio": 0.96,
+        "heavyLvl": 1,
         "muster_turn": -1,
         "attachment_turn": -1,
         "short": false,
@@ -10598,6 +11409,8 @@
         "attachments": [
           "重机枪连"
         ],
+        "eqRatio": 0.96,
+        "heavyLvl": 0,
         "muster_turn": -1,
         "attachment_turn": -1,
         "short": false,
@@ -10619,6 +11432,8 @@
         "attachments": [
           "重机枪连"
         ],
+        "eqRatio": 0.9,
+        "heavyLvl": 0,
         "muster_turn": -1,
         "attachment_turn": -1,
         "short": false,
@@ -10640,6 +11455,8 @@
         "attachments": [
           "重机枪连"
         ],
+        "eqRatio": 0.9,
+        "heavyLvl": 0,
         "muster_turn": -1,
         "attachment_turn": -1,
         "short": false,
@@ -10661,6 +11478,8 @@
         "attachments": [
           "重机枪连"
         ],
+        "eqRatio": 0.9,
+        "heavyLvl": 0,
         "muster_turn": -1,
         "attachment_turn": -1,
         "short": false,
@@ -10682,6 +11501,8 @@
         "attachments": [
           "重机枪连"
         ],
+        "eqRatio": 0.9,
+        "heavyLvl": 0,
         "muster_turn": -1,
         "attachment_turn": -1,
         "short": false,
@@ -10701,6 +11522,8 @@
         "deputy": null,
         "doctrineGear": null,
         "attachments": [],
+        "eqRatio": 0.9,
+        "heavyLvl": 0,
         "muster_turn": -1,
         "attachment_turn": -1,
         "short": false,
@@ -10720,6 +11543,8 @@
         "deputy": null,
         "doctrineGear": null,
         "attachments": [],
+        "eqRatio": 0.9,
+        "heavyLvl": 0,
         "muster_turn": -1,
         "attachment_turn": -1,
         "short": false,
@@ -10739,6 +11564,8 @@
         "deputy": null,
         "doctrineGear": null,
         "attachments": [],
+        "eqRatio": 0.9,
+        "heavyLvl": 0,
         "muster_turn": -1,
         "attachment_turn": -1,
         "short": false,
@@ -10761,6 +11588,8 @@
           "重机枪连",
           "迫击炮营"
         ],
+        "eqRatio": 0.96,
+        "heavyLvl": 0,
         "muster_turn": -1,
         "attachment_turn": -1,
         "short": false,
@@ -10782,6 +11611,8 @@
         "attachments": [
           "重机枪连"
         ],
+        "eqRatio": 0.96,
+        "heavyLvl": 0,
         "muster_turn": -1,
         "attachment_turn": -1,
         "short": false,
@@ -10803,6 +11634,8 @@
         "attachments": [
           "重机枪连"
         ],
+        "eqRatio": 0.9,
+        "heavyLvl": 0,
         "muster_turn": -1,
         "attachment_turn": -1,
         "short": false,
@@ -10824,6 +11657,8 @@
         "attachments": [
           "重机枪连"
         ],
+        "eqRatio": 0.9,
+        "heavyLvl": 0,
         "muster_turn": -1,
         "attachment_turn": -1,
         "short": false,
@@ -10845,6 +11680,8 @@
         "attachments": [
           "重机枪连"
         ],
+        "eqRatio": 0.9,
+        "heavyLvl": 0,
         "muster_turn": -1,
         "attachment_turn": -1,
         "short": false,
@@ -10866,6 +11703,8 @@
         "attachments": [
           "重机枪连"
         ],
+        "eqRatio": 0.9,
+        "heavyLvl": 0,
         "muster_turn": -1,
         "attachment_turn": -1,
         "short": false,
@@ -10885,6 +11724,8 @@
         "deputy": null,
         "doctrineGear": null,
         "attachments": [],
+        "eqRatio": 0.9,
+        "heavyLvl": 0,
         "muster_turn": -1,
         "attachment_turn": -1,
         "short": false,
@@ -10906,6 +11747,8 @@
         "attachments": [
           "重机枪连"
         ],
+        "eqRatio": 0.9,
+        "heavyLvl": 0,
         "muster_turn": -1,
         "attachment_turn": -1,
         "short": false,
@@ -10925,6 +11768,8 @@
         "deputy": null,
         "doctrineGear": null,
         "attachments": [],
+        "eqRatio": 0.9,
+        "heavyLvl": 0,
         "muster_turn": -1,
         "attachment_turn": -1,
         "short": false,
@@ -10944,6 +11789,8 @@
         "deputy": null,
         "doctrineGear": null,
         "attachments": [],
+        "eqRatio": 0.9,
+        "heavyLvl": 0,
         "muster_turn": -1,
         "attachment_turn": -1,
         "short": false,
@@ -10963,6 +11810,8 @@
         "deputy": null,
         "doctrineGear": null,
         "attachments": [],
+        "eqRatio": 0.9,
+        "heavyLvl": 0,
         "muster_turn": -1,
         "attachment_turn": -1,
         "short": false,
@@ -10982,6 +11831,8 @@
         "deputy": null,
         "doctrineGear": null,
         "attachments": [],
+        "eqRatio": 0.9,
+        "heavyLvl": 0,
         "muster_turn": -1,
         "attachment_turn": -1,
         "short": false,
@@ -11004,6 +11855,8 @@
           "重机枪连",
           "山野炮兵营"
         ],
+        "eqRatio": 0.96,
+        "heavyLvl": 1,
         "muster_turn": -1,
         "attachment_turn": -1,
         "short": false,
@@ -11025,6 +11878,8 @@
         "attachments": [
           "重机枪连"
         ],
+        "eqRatio": 0.96,
+        "heavyLvl": 0,
         "muster_turn": -1,
         "attachment_turn": -1,
         "short": false,
@@ -11046,6 +11901,8 @@
         "attachments": [
           "重机枪连"
         ],
+        "eqRatio": 0.9,
+        "heavyLvl": 0,
         "muster_turn": -1,
         "attachment_turn": -1,
         "short": false,
@@ -11067,6 +11924,8 @@
         "attachments": [
           "重机枪连"
         ],
+        "eqRatio": 0.9,
+        "heavyLvl": 0,
         "muster_turn": -1,
         "attachment_turn": -1,
         "short": false,
@@ -11088,6 +11947,8 @@
         "attachments": [
           "重机枪连"
         ],
+        "eqRatio": 0.9,
+        "heavyLvl": 0,
         "muster_turn": -1,
         "attachment_turn": -1,
         "short": false,
@@ -11109,6 +11970,8 @@
         "attachments": [
           "重机枪连"
         ],
+        "eqRatio": 0.9,
+        "heavyLvl": 0,
         "muster_turn": -1,
         "attachment_turn": -1,
         "short": false,
@@ -11130,6 +11993,8 @@
         "attachments": [
           "重机枪连"
         ],
+        "eqRatio": 0.9,
+        "heavyLvl": 0,
         "muster_turn": -1,
         "attachment_turn": -1,
         "short": false,
@@ -11151,6 +12016,8 @@
         "attachments": [
           "重机枪连"
         ],
+        "eqRatio": 0.9,
+        "heavyLvl": 0,
         "muster_turn": -1,
         "attachment_turn": -1,
         "short": false,
@@ -11170,6 +12037,8 @@
         "deputy": null,
         "doctrineGear": null,
         "attachments": [],
+        "eqRatio": 0.9,
+        "heavyLvl": 0,
         "muster_turn": -1,
         "attachment_turn": -1,
         "short": false,
@@ -11189,6 +12058,8 @@
         "deputy": null,
         "doctrineGear": null,
         "attachments": [],
+        "eqRatio": 0.9,
+        "heavyLvl": 0,
         "muster_turn": -1,
         "attachment_turn": -1,
         "short": false,
@@ -11208,6 +12079,8 @@
         "deputy": null,
         "doctrineGear": null,
         "attachments": [],
+        "eqRatio": 0.9,
+        "heavyLvl": 0,
         "muster_turn": -1,
         "attachment_turn": -1,
         "short": false,
@@ -11227,6 +12100,8 @@
         "deputy": null,
         "doctrineGear": null,
         "attachments": [],
+        "eqRatio": 0.9,
+        "heavyLvl": 0,
         "muster_turn": -1,
         "attachment_turn": -1,
         "short": false,
@@ -11246,6 +12121,8 @@
         "deputy": null,
         "doctrineGear": null,
         "attachments": [],
+        "eqRatio": 0.9,
+        "heavyLvl": 0,
         "muster_turn": -1,
         "attachment_turn": -1,
         "short": false,
@@ -11265,6 +12142,8 @@
         "deputy": null,
         "doctrineGear": null,
         "attachments": [],
+        "eqRatio": 0.9,
+        "heavyLvl": 0,
         "muster_turn": -1,
         "attachment_turn": -1,
         "short": false,
@@ -11287,6 +12166,8 @@
           "重机枪连",
           "迫击炮营"
         ],
+        "eqRatio": 0.96,
+        "heavyLvl": 0,
         "muster_turn": -1,
         "attachment_turn": -1,
         "short": false,
@@ -11308,6 +12189,8 @@
         "attachments": [
           "重机枪连"
         ],
+        "eqRatio": 0.96,
+        "heavyLvl": 0,
         "muster_turn": -1,
         "attachment_turn": -1,
         "short": false,
@@ -11329,6 +12212,8 @@
         "attachments": [
           "重机枪连"
         ],
+        "eqRatio": 0.96,
+        "heavyLvl": 0,
         "muster_turn": -1,
         "attachment_turn": -1,
         "short": false,
@@ -11350,6 +12235,8 @@
         "attachments": [
           "重机枪连"
         ],
+        "eqRatio": 0.9,
+        "heavyLvl": 0,
         "muster_turn": -1,
         "attachment_turn": -1,
         "short": false,
@@ -11371,6 +12258,8 @@
         "attachments": [
           "重机枪连"
         ],
+        "eqRatio": 0.9,
+        "heavyLvl": 0,
         "muster_turn": -1,
         "attachment_turn": -1,
         "short": false,
@@ -11393,6 +12282,8 @@
           "重机枪连",
           "迫击炮营"
         ],
+        "eqRatio": 0.96,
+        "heavyLvl": 0,
         "muster_turn": -1,
         "attachment_turn": -1,
         "short": false,
@@ -11414,6 +12305,8 @@
         "attachments": [
           "重机枪连"
         ],
+        "eqRatio": 0.96,
+        "heavyLvl": 0,
         "muster_turn": -1,
         "attachment_turn": -1,
         "short": false,
@@ -11435,6 +12328,8 @@
         "attachments": [
           "重机枪连"
         ],
+        "eqRatio": 0.9,
+        "heavyLvl": 0,
         "muster_turn": -1,
         "attachment_turn": -1,
         "short": false,
@@ -11456,6 +12351,8 @@
         "attachments": [
           "重机枪连"
         ],
+        "eqRatio": 0.9,
+        "heavyLvl": 0,
         "muster_turn": -1,
         "attachment_turn": -1,
         "short": false,
@@ -11475,6 +12372,8 @@
         "deputy": null,
         "doctrineGear": null,
         "attachments": [],
+        "eqRatio": 0.9,
+        "heavyLvl": 0,
         "muster_turn": -1,
         "attachment_turn": -1,
         "short": false,
@@ -11494,6 +12393,8 @@
         "deputy": null,
         "doctrineGear": null,
         "attachments": [],
+        "eqRatio": 0.9,
+        "heavyLvl": 0,
         "muster_turn": -1,
         "attachment_turn": -1,
         "short": false,
@@ -11513,6 +12414,8 @@
         "deputy": null,
         "doctrineGear": null,
         "attachments": [],
+        "eqRatio": 0.9,
+        "heavyLvl": 0,
         "muster_turn": -1,
         "attachment_turn": -1,
         "short": false,
@@ -11532,6 +12435,8 @@
         "deputy": null,
         "doctrineGear": null,
         "attachments": [],
+        "eqRatio": 0.9,
+        "heavyLvl": 0,
         "muster_turn": -1,
         "attachment_turn": -1,
         "short": false,
@@ -11554,6 +12459,8 @@
           "重机枪连",
           "山野炮兵营"
         ],
+        "eqRatio": 0.96,
+        "heavyLvl": 1,
         "muster_turn": -1,
         "attachment_turn": -1,
         "short": false,
@@ -11575,6 +12482,8 @@
         "attachments": [
           "重机枪连"
         ],
+        "eqRatio": 0.96,
+        "heavyLvl": 0,
         "muster_turn": -1,
         "attachment_turn": -1,
         "short": false,
@@ -11594,6 +12503,8 @@
         "deputy": null,
         "doctrineGear": null,
         "attachments": [],
+        "eqRatio": 0.9,
+        "heavyLvl": 0,
         "muster_turn": -1,
         "attachment_turn": -1,
         "short": false,
@@ -11613,6 +12524,8 @@
         "deputy": null,
         "doctrineGear": null,
         "attachments": [],
+        "eqRatio": 0.9,
+        "heavyLvl": 0,
         "muster_turn": -1,
         "attachment_turn": -1,
         "short": false,
@@ -11635,6 +12548,8 @@
           "重机枪连",
           "迫击炮营"
         ],
+        "eqRatio": 0.96,
+        "heavyLvl": 0,
         "muster_turn": -1,
         "attachment_turn": -1,
         "short": false,
@@ -11656,6 +12571,8 @@
         "attachments": [
           "重机枪连"
         ],
+        "eqRatio": 0.96,
+        "heavyLvl": 0,
         "muster_turn": -1,
         "attachment_turn": -1,
         "short": false,
@@ -11677,6 +12594,8 @@
         "attachments": [
           "重机枪连"
         ],
+        "eqRatio": 0.96,
+        "heavyLvl": 0,
         "muster_turn": -1,
         "attachment_turn": -1,
         "short": false,
@@ -11696,6 +12615,8 @@
         "deputy": null,
         "doctrineGear": null,
         "attachments": [],
+        "eqRatio": 0.9,
+        "heavyLvl": 0,
         "muster_turn": -1,
         "attachment_turn": -1,
         "short": false,
@@ -11717,6 +12638,8 @@
         "attachments": [
           "重机枪连"
         ],
+        "eqRatio": 0.9,
+        "heavyLvl": 0,
         "muster_turn": -1,
         "attachment_turn": -1,
         "short": false,
@@ -11739,6 +12662,8 @@
           "重机枪连",
           "山野炮兵营"
         ],
+        "eqRatio": 0.96,
+        "heavyLvl": 1,
         "muster_turn": -1,
         "attachment_turn": -1,
         "short": false,
@@ -11760,6 +12685,8 @@
         "attachments": [
           "重机枪连"
         ],
+        "eqRatio": 0.96,
+        "heavyLvl": 0,
         "muster_turn": -1,
         "attachment_turn": -1,
         "short": false,
@@ -11781,6 +12708,8 @@
         "attachments": [
           "重机枪连"
         ],
+        "eqRatio": 0.9,
+        "heavyLvl": 0,
         "muster_turn": -1,
         "attachment_turn": -1,
         "short": false,
@@ -11802,6 +12731,8 @@
         "attachments": [
           "重机枪连"
         ],
+        "eqRatio": 0.9,
+        "heavyLvl": 0,
         "muster_turn": -1,
         "attachment_turn": -1,
         "short": false,
@@ -11821,6 +12752,8 @@
         "deputy": null,
         "doctrineGear": null,
         "attachments": [],
+        "eqRatio": 0.9,
+        "heavyLvl": 0,
         "muster_turn": -1,
         "attachment_turn": -1,
         "short": false,
@@ -11843,6 +12776,8 @@
           "重机枪连",
           "迫击炮营"
         ],
+        "eqRatio": 0.96,
+        "heavyLvl": 0,
         "muster_turn": -1,
         "attachment_turn": -1,
         "short": false,
@@ -11864,6 +12799,8 @@
         "attachments": [
           "重机枪连"
         ],
+        "eqRatio": 0.96,
+        "heavyLvl": 0,
         "muster_turn": -1,
         "attachment_turn": -1,
         "short": false,
@@ -11885,6 +12822,8 @@
         "attachments": [
           "重机枪连"
         ],
+        "eqRatio": 0.96,
+        "heavyLvl": 0,
         "muster_turn": -1,
         "attachment_turn": -1,
         "short": false,
@@ -11904,6 +12843,8 @@
         "deputy": null,
         "doctrineGear": null,
         "attachments": [],
+        "eqRatio": 0.9,
+        "heavyLvl": 0,
         "muster_turn": -1,
         "attachment_turn": -1,
         "short": false,
@@ -11925,6 +12866,8 @@
         "attachments": [
           "重机枪连"
         ],
+        "eqRatio": 0.9,
+        "heavyLvl": 0,
         "muster_turn": -1,
         "attachment_turn": -1,
         "short": false,
@@ -11947,6 +12890,8 @@
           "骑兵侦察营",
           "迫击炮营"
         ],
+        "eqRatio": 0.96,
+        "heavyLvl": 0,
         "muster_turn": -1,
         "attachment_turn": -1,
         "short": false,
@@ -11968,6 +12913,8 @@
         "attachments": [
           "重机枪连"
         ],
+        "eqRatio": 0.96,
+        "heavyLvl": 0,
         "muster_turn": -1,
         "attachment_turn": -1,
         "short": false,
@@ -11987,6 +12934,8 @@
         "deputy": null,
         "doctrineGear": null,
         "attachments": [],
+        "eqRatio": 0.9,
+        "heavyLvl": 0,
         "muster_turn": -1,
         "attachment_turn": -1,
         "short": false,
@@ -12006,6 +12955,8 @@
         "deputy": null,
         "doctrineGear": null,
         "attachments": [],
+        "eqRatio": 0.9,
+        "heavyLvl": 0,
         "muster_turn": -1,
         "attachment_turn": -1,
         "short": false,
@@ -12025,6 +12976,8 @@
         "deputy": null,
         "doctrineGear": null,
         "attachments": [],
+        "eqRatio": 0.9,
+        "heavyLvl": 0,
         "muster_turn": -1,
         "attachment_turn": -1,
         "short": false,
@@ -12047,6 +13000,8 @@
           "骑兵侦察营",
           "迫击炮营"
         ],
+        "eqRatio": 0.96,
+        "heavyLvl": 0,
         "muster_turn": -1,
         "attachment_turn": -1,
         "short": false,
@@ -12068,6 +13023,8 @@
         "attachments": [
           "重机枪连"
         ],
+        "eqRatio": 0.96,
+        "heavyLvl": 0,
         "muster_turn": -1,
         "attachment_turn": -1,
         "short": false,
@@ -12089,6 +13046,8 @@
         "attachments": [
           "重机枪连"
         ],
+        "eqRatio": 0.96,
+        "heavyLvl": 0,
         "muster_turn": -1,
         "attachment_turn": -1,
         "short": false,
@@ -12111,6 +13070,8 @@
           "重机枪连",
           "迫击炮营"
         ],
+        "eqRatio": 0.96,
+        "heavyLvl": 0,
         "muster_turn": -1,
         "attachment_turn": -1,
         "short": false,
@@ -12132,6 +13093,8 @@
         "attachments": [
           "重机枪连"
         ],
+        "eqRatio": 0.96,
+        "heavyLvl": 0,
         "muster_turn": -1,
         "attachment_turn": -1,
         "short": false,
@@ -12153,6 +13116,8 @@
         "attachments": [
           "重机枪连"
         ],
+        "eqRatio": 0.96,
+        "heavyLvl": 0,
         "muster_turn": -1,
         "attachment_turn": -1,
         "short": false,
@@ -12175,6 +13140,8 @@
           "重机枪连",
           "山野炮兵营"
         ],
+        "eqRatio": 1,
+        "heavyLvl": 2,
         "muster_turn": -1,
         "attachment_turn": -1,
         "short": false,
@@ -12196,6 +13163,8 @@
         "attachments": [
           "重机枪连"
         ],
+        "eqRatio": 1,
+        "heavyLvl": 1,
         "muster_turn": -1,
         "attachment_turn": -1,
         "short": false,
@@ -12217,6 +13186,8 @@
         "attachments": [
           "重机枪连"
         ],
+        "eqRatio": 1,
+        "heavyLvl": 1,
         "muster_turn": -1,
         "attachment_turn": -1,
         "short": false,
@@ -12239,6 +13210,8 @@
           "重机枪连",
           "山野炮兵营"
         ],
+        "eqRatio": 1,
+        "heavyLvl": 2,
         "muster_turn": -1,
         "attachment_turn": -1,
         "short": false,
@@ -12260,6 +13233,8 @@
         "attachments": [
           "重机枪连"
         ],
+        "eqRatio": 1,
+        "heavyLvl": 1,
         "muster_turn": -1,
         "attachment_turn": -1,
         "short": false,
@@ -12282,6 +13257,8 @@
           "重机枪连",
           "迫击炮营"
         ],
+        "eqRatio": 1,
+        "heavyLvl": 1,
         "muster_turn": -1,
         "attachment_turn": -1,
         "short": false,
@@ -12303,6 +13280,8 @@
         "attachments": [
           "重机枪连"
         ],
+        "eqRatio": 1,
+        "heavyLvl": 1,
         "muster_turn": -1,
         "attachment_turn": -1,
         "short": false,
@@ -12322,6 +13301,8 @@
         "deputy": null,
         "doctrineGear": "英械",
         "attachments": [],
+        "eqRatio": 1,
+        "heavyLvl": 1,
         "muster_turn": -1,
         "attachment_turn": -1,
         "short": false,
@@ -12344,6 +13325,8 @@
           "重机枪连",
           "迫击炮营"
         ],
+        "eqRatio": 1,
+        "heavyLvl": 1,
         "muster_turn": -1,
         "attachment_turn": -1,
         "short": false,
@@ -12365,6 +13348,8 @@
         "attachments": [
           "重机枪连"
         ],
+        "eqRatio": 1,
+        "heavyLvl": 1,
         "muster_turn": -1,
         "attachment_turn": -1,
         "short": false,
@@ -12384,6 +13369,8 @@
         "deputy": null,
         "doctrineGear": "法械",
         "attachments": [],
+        "eqRatio": 1,
+        "heavyLvl": 1,
         "muster_turn": -1,
         "attachment_turn": -1,
         "short": false,
@@ -12406,6 +13393,8 @@
           "重机枪连",
           "迫击炮营"
         ],
+        "eqRatio": 1,
+        "heavyLvl": 1,
         "muster_turn": -1,
         "attachment_turn": -1,
         "short": false,
@@ -12427,6 +13416,8 @@
         "attachments": [
           "重机枪连"
         ],
+        "eqRatio": 1,
+        "heavyLvl": 1,
         "muster_turn": -1,
         "attachment_turn": -1,
         "short": false,
@@ -12446,6 +13437,8 @@
         "deputy": null,
         "doctrineGear": "德械",
         "attachments": [],
+        "eqRatio": 1,
+        "heavyLvl": 1,
         "muster_turn": -1,
         "attachment_turn": -1,
         "short": false,
@@ -12468,6 +13461,8 @@
           "重机枪连",
           "迫击炮营"
         ],
+        "eqRatio": 1,
+        "heavyLvl": 1,
         "muster_turn": -1,
         "attachment_turn": -1,
         "short": false,
@@ -12489,6 +13484,8 @@
         "attachments": [
           "重机枪连"
         ],
+        "eqRatio": 1,
+        "heavyLvl": 1,
         "muster_turn": -1,
         "attachment_turn": -1,
         "short": false,
@@ -12508,6 +13505,8 @@
         "deputy": null,
         "doctrineGear": "苏械",
         "attachments": [],
+        "eqRatio": 1,
+        "heavyLvl": 1,
         "muster_turn": -1,
         "attachment_turn": -1,
         "short": false,
@@ -13207,12 +14206,38 @@
       "F_SU": {},
       "F_US": {}
     },
+    "wars": {
+      "S_KMT": {},
+      "S_FENG": {},
+      "S_ZHI": {},
+      "S_SUN": {},
+      "S_LU": {},
+      "S_GMJ": {},
+      "S_JIN": {},
+      "S_GUX": {},
+      "S_YUE": {},
+      "S_CPC": {},
+      "S_CHUAN": {},
+      "S_DIAN": {},
+      "S_MA": {},
+      "S_XJ": {},
+      "S_TIB": {},
+      "S_MIN": {},
+      "S_WANG": {},
+      "F_JP": {},
+      "F_UK": {},
+      "F_FR": {},
+      "F_DE": {},
+      "F_SU": {},
+      "F_US": {}
+    },
     "unitedFront": [],
     "winner": null,
     "firedEvents": [],
+    "battleHistory": [],
     "worldBook": [
-      "开局节点：民国十四年春（1925）。全图五十座重镇与六处列强驻点均已各有所属，美利坚合众国以纯外交席位居于场外。",
-      "军阀割据、列强角逐、铁路与实业亟待兴建，各派围绕法统正朔与现代化强军展开博弈。"
+      "开局节点：民国十四年春（1925）。全图五十座重镇与六处列强驻点各有所属，各派暂处对峙或局部交战态势。",
+      "大本营须统筹派系权柄、军械产线与国家工程，待时势成熟再行挥师北进。"
     ],
     "telegrams": []
   },
