@@ -30,12 +30,14 @@
 | --- | --- | --- |
 | 舆图重制（浅海刻线、低饱和色板、金边圆章、无河流） | **已上线 `v1.0`** | `build_data.py` `buildAtlasSVG()` + `web/app.js` `paintMap()` |
 | 零 404 渐进式图片加载框架 + 3:4 双线金框头像 + 102px 城景头图 | **已上线 `v1.0`** | `build_data.py` 自动索引 `imgP`/`imgC`/`imgG`；`web/app.js` 按索引渲染 `<img>`，缺失或失败无缝回退矢量 SVG |
-| 人物写实肖像（240×320 WebP） | **72 / 454 已入库** | `web/img/p/`（缺 382 张，执行 `status` 查看明细） |
+| 人物写实肖像（240×320 WebP） | **94 / 454 已入库** | `web/img/p/`（缺 360 张，执行 `status` 查看明细；v1.1 起用 3×3 多宫格出图，见下行） |
 | 城市月份牌横幅（640×360 WebP） | **17 / 56 已入库** | `web/img/c/`（缺 `C16`–`C27`、`C29`–`C42`、`C44`–`C50`、`F01`–`F06`，共 39 张） |
 | 军务装备版画小图（256×256 WebP） | **0 / 6（已预留 `g` 类型）** | `tools/ingest.py` 已支持 `g`（`g0`–`g5` 对应重机枪连/骑兵侦察营/迫击炮营/山野炮兵营/工兵通信营/铁甲汽车队） |
 | Prompt 生成器与分批清单 | **已完备** | `tools/art_manifest.cjs` → `tools/art/manifest.json`、`batch_p1..p8.json`、`batch_c1.json` |
 | 图片压缩入库与缺口检查脚本 | **已完备** | `tools/ingest.py`（支持 `p` / `c` / `g` / `status`） |
-| 已确认参考样稿库（8 张 JPG） | **已归档** | `tools/art/samples/`（2 张 UI 效果图 + 4 张写实人像 + 2 张月份牌城景） |
+| 已确认参考样稿库（8 张 JPG） | **已归档** | `tools/art/samples/`（2 张 UI 效果图 + 4 张写实人像 + 2 张月份牌城景）；**低清副本 `samples/lite/*.webp` 供 Agent 查看（图像 token ≈1/4）** |
+| 省 token 美术工具（v1.1 UI 分支） | **已完备** | `tools/split_grid.py`（3×3 多宫格一次出 9 张并切图入库）、`tools/img_sheet.py`（入库素材低清联络图）、`tools/ui_shot.py`（本地无头 Chrome 手机截图）；技能 `.agents/skills/wos-roc-art/SKILL.md` |
+| UI 月份牌深化第一轮 | **已完成（纯 CSS）** | `web/style.css` 末尾「v1.1 月份牌 / Art-Deco」分区：宣纸顶栏+圆印章+图标资源条、金色导航瓷砖、面板角花、墨青页眉、军务大头像卡与绶带晋升按钮 |
 
 ### 已确认 UI 目标效果图
 - 舆图主界面：[ui_mockup_map.jpg](tools/art/samples/ui_mockup_map.jpg)
