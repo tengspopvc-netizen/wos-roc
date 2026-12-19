@@ -1,12 +1,11 @@
-/* WORLD OS · 民国沙盘 (WOS-ROC V1) 三国志9式双相结算核心引擎
-   策略面（冻结季初快照，各方并发拟令）-> 行动面（确定性哈希随机统一结算）
-   核心不变量：
-   1. 外国势力失尽据点 -> 清空部队、footholdLost=true、保留纯外交席位，绝不 eliminated。
-   2. 铁路行军省饷；守军野战预判决定出城或闭城；低拥戴异派触发独立/倒戈/附逆。
-   3. 100% 确定性：同种子 + 同命令重复结算结果完全一致。 */
+/* WORLD OS · 民国沙盘 (WOS-ROC v0.2) 双相结算核心引擎
+   策略面（冻结快照、并发拟令）-> 行动面（确定性哈希统一结算）
+   新增：5v5 交战正面、四阶编制与战术加装、部队属地、多级铁路战略铁运、
+   宏观财税通胀公债、科技树研发推进、changedCities 易帜追踪。 */
 (() => {
 'use strict';
 
+const COMBAT_WIDTH = 5;
 const V = o => Object.values(o || {});
 const K = o => Object.keys(o || {});
 const E = o => Object.entries(o || {});
@@ -24,6 +23,7 @@ const activeOnMap = s => K(s.factions).filter(f => onMap(s, f)).sort();
 const ownUnits = (s, f) => V(s.units).filter(u => u.faction_id === f && u.soldiers > 0);
 const garrison = (s, k) => V(s.units).filter(u => u.location === k && u.soldiers > 0);
 const ownCities = (s, f) => K(s.cities).filter(c => s.cities[c].owner === f);
+const hasTech = (s, fid, tid) => !!s.factions[fid]?.techs?.includes(tid);
 
 function roadBetween(a, b) {
   return globalThis.DB.roads.find(([x, y]) => (x === a && y === b) || (x === b && y === a)) || null;
@@ -36,7 +36,6 @@ function isFriendly(s, a, b) {
   if (a === b) return true;
   if (s.factions[a]?.vassalOf === b || s.factions[b]?.vassalOf === a) return true;
   if (s.factions[a]?.vassalOf && s.factions[a].vassalOf === s.factions[b]?.vassalOf) return true;
-  // 抗日统战盟约成员互不侵犯且共同抵御日本与伪府
   if (s.unitedFront?.includes(a) && s.unitedFront?.includes(b)) return true;
   return false;
 }
@@ -51,20 +50,76 @@ function draw(s, ...parts) {
   return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
 }
 
+function reachableTargets(s, fid, from) {
+  const out = [];
+  const seen = new Set([from]);
+  for (const n of neighbors(from)) {
+    const r = roadBetween(from, n);
+    const lv = r && r[2] !== 'sea' ? globalThis.Rules.railLevel(s, from, n) : -1;
+    out.push({ to: n, hops: 1, mode: r?.[2] === 'sea' ? 'sea' : lv > 0 ? 'rail' : 'road', minRail: lv, path: [from, n] });
+    seen.add(n);
+  }
+  // 2–3 hop strategic railway redeployment along friendly unsieged cities with railLevel >= 2
+  const maxHops = hasTech(s, fid, 'T_TRA3') ? 3 : 2;
+  if (!isFriendly(s, fid, ownerOf(s, from)) || s.sieges?.[from]) return out;
+  const q = [{ cur: from, hops: 0, minRail: 3, path: [from] }];
+  while (q.length) {
+    const { cur, hops, minRail, path } = q.shift();
+    if (hops >= maxHops) continue;
+    for (const n of neighbors(cur)) {
+      if (path.includes(n)) continue;
+      if (!isFriendly(s, fid, ownerOf(s, n)) || s.sieges?.[n]) continue;
+      const lv = globalThis.Rules.railLevel(s, cur, n);
+      if (lv < 2) continue;
+      const nextMin = Math.min(minRail, lv);
+      const nextHops = hops + 1;
+      if (nextHops === 3 && nextMin < 3 && !hasTech(s, fid, 'T_TRA3')) continue;
+      const nPath = [...path, n];
+      if (nextHops >= 2 && !seen.has(n)) {
+        seen.add(n);
+        out.push({ to: n, hops: nextHops, mode: 'rail_express', minRail: nextMin, path: nPath });
+      }
+      q.push({ cur: n, hops: nextHops, minRail: nextMin, path: nPath });
+    }
+  }
+  return out;
+}
+
 function hireLimit(s, fid) {
   if (!onMap(s, fid)) return 0;
   const f = s.factions[fid];
-  return Math.min(3, 1 + Math.floor((f.nationalism || 50) >= 65 ? 1 : 0) + (ownCities(s, fid).length >= 5 ? 1 : 0));
+  return Math.min(3, 1 + ((f.nationalism || 50) >= 65 ? 1 : 0) + (ownCities(s, fid).length >= 5 ? 1 : 0));
 }
 
-function gearPowerMod(u) {
+function gearPowerMod(s, u, def = false, wall = false) {
+  const fid = u.faction_id;
   let m = 0;
+  const dg = u.doctrineGear;
+  if (dg === '德械' || dg === '美械') m += 0.18;
+  else if (dg) m += 0.15;
   for (const g of (u.attachments || [])) {
-    if (g === '德械' || g === '美械') m += 0.22;
-    else if (g === '日械' || g === '苏械' || g === '英械' || g === '法械') m += 0.16;
-    else if (g === '铁甲辎重') m += 0.10;
+    if (g === '重机枪连') m += def ? 0.12 : 0.04;
+    else if (g === '骑兵侦察营') m += !wall && !def ? 0.12 : 0.05;
+    else if (g === '迫击炮营') m += wall ? 0.10 : 0.07;
+    else if (g === '山野炮兵营') m += wall && !def ? (0.26 + (hasTech(s, fid, 'T_MIL3') ? 0.15 : 0)) : 0.06;
+    else if (g === '工兵通信营') m += 0.09;
+    else if (g === '铁甲汽车队') m += !wall ? (0.24 + (hasTech(s, fid, 'T_MIL4') ? 0.20 : 0)) : 0.06;
+    // Backward compatibility if a legacy v0.1 save had foreign gear inside attachments
+    else if (g === '德械' || g === '美械') m += 0.18;
+    else if (g === '日械' || g === '苏械' || g === '英械' || g === '法械') m += 0.15;
   }
   return m;
+}
+
+function unitReadiness(s, u) {
+  const tier = globalThis.Rules.UNIT_TIERS[u.tier || 2]?.mult || 1;
+  const cmd = s.people[u.commander]?.slots || {};
+  return u.soldiers * tier * (1 + (cmd.将略 || 0) * 0.05 + u.xp * 0.004);
+}
+
+function splitFrontage(s, units) {
+  const sorted = units.filter(u => u.soldiers > 0).slice().sort((a, b) => unitReadiness(s, b) - unitReadiness(s, a));
+  return { vanguard: sorted.slice(0, COMBAT_WIDTH), reserve: sorted.slice(COMBAT_WIDTH) };
 }
 
 function forcePower(s, us, def = false, wall = false) {
@@ -73,18 +128,28 @@ function forcePower(s, us, def = false, wall = false) {
     const cmd = s.people[u.commander]?.slots || {};
     const dep = s.people[u.deputy]?.slots || {};
     const sk = k => Math.max(cmd[k] || 0, (dep[k] || 0) * 0.5);
+    const tierMult = globalThis.Rules.UNIT_TIERS[u.tier || 2]?.mult || 1.0;
     let mod = (cmd.将略 || 0) * 0.032 + (cmd.统帅 || 0) * 0.015;
-    if (wall) {
-      mod += (def ? sk('固守') : sk('攻坚')) * 0.035;
-      if (!def && u.attachments?.includes('重炮工兵')) mod += 0.22;
-    } else {
-      mod += (def ? sk('固守') : sk('机动')) * 0.028;
-    }
+    if (wall) mod += (def ? sk('固守') : sk('攻坚')) * 0.035;
+    else mod += (def ? sk('固守') : sk('机动')) * 0.028;
     const natBonus = ((f?.nationalism || 50) - 50) * 0.004;
-    const gearMod = gearPowerMod(u);
+    const polAtk = !def ? ((globalThis.DB.policies?.regime?.options?.[f?.policies?.regime]?.atk || 0) + (globalThis.DB.policies?.conscript?.options?.[f?.policies?.conscript]?.atk || 0)) : 0;
+    const techMod = (hasTech(s, u.faction_id, 'T_MIL1') && !wall ? 0.06 : 0) + (hasTech(s, u.faction_id, 'T_MIL2') && def && wall ? 0.10 : 0);
+    const hs = globalThis.Rules.homeStatus(s, u);
+    const homeMod = hs === 'local' && def ? 0.12 : (hs === 'lost' && !def ? 0.15 : 0);
+    const gearMod = gearPowerMod(s, u, def, wall);
     const shortPen = u.short ? 0.78 : 1.0;
-    return u.soldiers * (0.76 + u.xp * 0.0055 + mod + natBonus + gearMod) * shortPen;
+    return u.soldiers * tierMult * (0.76 + u.xp * 0.0055 + mod + natBonus + polAtk + techMod + homeMod + gearMod) * shortPen;
   });
+}
+
+function frontPower(s, units, def = false, wall = false) {
+  const { vanguard, reserve } = splitFrontage(s, units);
+  if (!vanguard.length) return 0;
+  const fid = vanguard[0].faction_id;
+  const syn = hasTech(s, fid, 'T_MIL3') && vanguard.length >= 3 ? 1.08 : 1.0;
+  const resBoost = 1 + Math.min(0.20, reserve.length * 0.04);
+  return forcePower(s, vanguard, def, wall) * resBoost * syn;
 }
 
 const winProb = (a, b) => !a ? 0 : !b ? 1 : 1 / (1 + (b / a) ** 2.2);
@@ -92,53 +157,104 @@ const winProb = (a, b) => !a ? 0 : !b ? 1 : 1 / (1 + (b / a) ** 2.2);
 function odds(s, from, to, fid, unitIds) {
   const atk = ownUnits(s, fid).filter(u => u.location === from && u.muster_turn !== s.t && (!unitIds || unitIds.includes(u.id)));
   const def = garrison(s, to).filter(u => u.muster_turn !== s.t && !isFriendly(s, u.faction_id, fid));
-  return winProb(forcePower(s, atk, false, false), forcePower(s, def, true, false));
+  return winProb(frontPower(s, atk, false, false), frontPower(s, def, true, false));
 }
 
 function budget(s, fid, orders = []) {
   const f = s.factions[fid];
-  if (!f || f.eliminated || f.offmapOnly || f.footholdLost) return { income: 0, upkeep: 0, tribute: 0, net: 0 };
+  if (!f || f.eliminated || f.offmapOnly || f.footholdLost) {
+    return { landTax: 0, indTax: 0, railIncome: 0, customsIncome: 0, baseGrant: 0, tribute: 0, income: 0, armyUpkeep: 0, overcrowdingFee: 0, debtInterest: 0, inflationCost: 0, upkeep: 0, net: 0, rp: 0 };
+  }
   const sys = globalThis.DB.systems[f.system] || { tax: 1, upkeep: 1 };
   const finSkill = globalThis.Rules.cabinetScore(s, fid, '财政');
   const indSkill = globalThis.Rules.cabinetScore(s, fid, '实业');
-  let income = 1800; // 大帅府/政务院保底基底财政（去强弱预置，保障小势力能活能战）
-  for (const cid of ownCities(s, fid)) {
+  const pol = f.policies || {};
+  const polTax = (globalThis.DB.policies?.regime?.options?.[pol.regime]?.tax || 1) *
+                 (globalThis.DB.policies?.land?.options?.[pol.land]?.tax || 1) *
+                 (globalThis.DB.policies?.conscript?.options?.[pol.conscript]?.tax || 1);
+  const taxRateMult = f.taxRate === 'low' ? 0.85 : f.taxRate === 'high' ? 1.18 : 1.0;
+  const curMult = f.currency === 'fabi' ? 1.12 : f.currency === 'wartime' ? 1.28 : 1.0;
+
+  const baseGrant = 2000;
+  let landTax = 0, indTax = 0, customsIncome = 0, railIncome = 0;
+  const held = ownCities(s, fid);
+  for (const cid of held) {
     const c = s.cities[cid];
     if (s.sieges?.[cid]) continue;
     const meta = globalThis.DB.sites[cid];
-    const autoEff = 1 - (c.autonomy || 0) * 0.0085; // 自治度越高截留越多
-    const base = 1100 + (c.industry || 1) * 850 + (meta.tags?.includes('商埠') ? 650 : 0) + (meta.tags?.includes('海关') ? 600 : 0);
+    const autoPen = (c.autonomy || 0) * (hasTech(s, fid, 'T_POL1') ? 0.0068 : 0.0085);
+    const autoEff = Math.max(0.25, 1 - autoPen);
     const gov = f.governors?.[cid];
-    const govBoost = gov ? globalThis.Rules.slotScore(s, gov, '督办', cid) * 0.06 : 0;
-    income += round(base * autoEff * (c.tax_pct / 100) * sys.tax * (1 + finSkill * 0.03 + indSkill * 0.02 + govBoost));
+    const govBoost = gov ? globalThis.Rules.slotScore(s, gov, '督办', cid) * 0.055 : 0;
+    const mult = autoEff * (c.tax_pct / 100) * sys.tax * polTax * taxRateMult * curMult * (1 + finSkill * 0.03 + indSkill * 0.02 + govBoost);
+    landTax += round(1050 * mult);
+    let indBase = (c.industry || 1) * 850 + (hasTech(s, fid, 'T_IND2') && (meta.tags?.includes('煤矿') || meta.tags?.includes('矿产')) ? 450 : 0) + (hasTech(s, fid, 'T_IND4') && c.industry >= 3 ? 800 : 0);
+    if (hasTech(s, fid, 'T_IND1')) indBase = round(indBase * 1.12);
+    indTax += round(indBase * mult);
+    let cusBase = (meta.tags?.includes('商埠') ? 650 : 0) + (meta.tags?.includes('海关') ? 680 : 0);
+    if (hasTech(s, fid, 'T_POL2')) cusBase = round(cusBase * 1.25);
+    customsIncome += round(cusBase * mult);
   }
-  // 宗主收取附庸 15% 协饷
+  // Railway freight income for owned/shared rail links
+  const countedEdge = new Set();
+  for (const cid of held) {
+    for (const n of neighbors(cid)) {
+      const ek = globalThis.Rules.railKey(cid, n);
+      if (countedEdge.has(ek)) continue;
+      const lv = globalThis.Rules.railLevel(s, cid, n);
+      if (lv > 0 && isFriendly(s, fid, ownerOf(s, n))) {
+        countedEdge.add(ek);
+        railIncome += lv === 1 ? 180 : lv === 2 ? 420 : 1070;
+      }
+    }
+  }
   let tribute = 0;
   for (const [ofid, ofac] of E(s.factions)) {
-    if (ofac.vassalOf === fid && onMap(s, ofid)) {
-      tribute += Math.round(ownCities(s, ofid).length * 750);
-    }
+    if (ofac.vassalOf === fid && onMap(s, ofid)) tribute += round(ownCities(s, ofid).length * 750);
   }
-  const paidTribute = f.vassalOf && onMap(s, f.vassalOf) ? Math.round(income * 0.15) : 0;
+  const gross = baseGrant + landTax + indTax + customsIncome + railIncome;
+  const paidTribute = f.vassalOf && onMap(s, f.vassalOf) ? round(gross * 0.15) : 0;
+  const netIncome = gross + tribute - paidTribute;
 
-  // 行军军饷（铁路运输仅 1.15 倍，普通陆路 1.65 倍，海上 1.45 倍）
-  const marchTypeByUnit = {};
+  // March upkeep by actual railway level
+  const marchInfoByUnit = {};
   for (const o of orders) {
     if (o?.kind === 'march') {
-      const r = roadBetween(o.from, o.to);
-      const t = r ? r[2] : 'road';
-      for (const uid of (o.units || [])) marchTypeByUnit[uid] = t;
+      const opts = reachableTargets(s, fid, o.from).find(x => x.to === o.to);
+      for (const uid of (o.units || [])) marchInfoByUnit[uid] = opts || { mode: 'road', minRail: 0, hops: 1 };
     }
   }
-  let upkeep = 0;
+  let armyUpkeep = 0;
+  const countAt = {};
   for (const u of ownUnits(s, fid)) {
-    const rt = marchTypeByUnit[u.id];
-    const cart = u.attachments?.includes('铁甲辎重');
-    const mult = !rt ? 1.0 : (rt === 'rail' ? (cart ? 1.05 : 1.15) : rt === 'sea' ? 1.40 : (cart ? 1.35 : 1.65));
-    upkeep += round(u.soldiers * 0.24 * sys.upkeep * mult);
+    countAt[u.location] = (countAt[u.location] || 0) + 1;
+    const mi = marchInfoByUnit[u.id];
+    const hasCav = u.attachments?.includes('骑兵侦察营');
+    const hasArm = u.attachments?.includes('铁甲汽车队');
+    let mult = 1.0;
+    if (mi) {
+      if (mi.mode === 'rail_express') mult = mi.minRail >= 3 ? 0.92 : 1.08;
+      else if (mi.mode === 'rail') mult = mi.minRail >= 3 ? 0.92 : mi.minRail === 2 ? 1.05 : 1.22;
+      else if (mi.mode === 'sea') mult = 1.38;
+      else mult = hasArm ? 1.32 : hasCav ? 1.48 : 1.65;
+    }
+    const homeDisc = !mi && globalThis.Rules.homeStatus(s, u) === 'local' ? 0.88 : 1.0;
+    armyUpkeep += round(u.soldiers * 0.20 * sys.upkeep * mult * homeDisc);
   }
-  const netIncome = income + tribute - paidTribute;
-  return { income: netIncome, upkeep, tribute: tribute - paidTribute, net: netIncome - upkeep };
+  let overcrowdingFee = 0;
+  for (const [cid, cnt] of E(countAt)) {
+    const cap = globalThis.Rules.citySupplyCap(s, cid);
+    if (cnt > cap) overcrowdingFee += round((cnt - cap) * 320);
+  }
+  const debtInterest = round((f.debt || 0) * 0.04);
+  const inflationCost = (f.inflation || 0) > 15 ? round((armyUpkeep + overcrowdingFee) * ((f.inflation - 15) * 0.008)) : 0;
+  const totalUpkeep = armyUpkeep + overcrowdingFee + debtInterest + inflationCost;
+  const rp = globalThis.Rules.researchOutput(s, fid);
+  return {
+    landTax, indTax, railIncome, customsIncome, baseGrant, tribute: tribute - paidTribute, income: netIncome,
+    armyUpkeep, overcrowdingFee, debtInterest, inflationCost, upkeep: totalUpkeep,
+    net: netIncome - totalUpkeep, rp,
+  };
 }
 
 function mustGuard(s, fid, cid) {
@@ -184,12 +300,10 @@ function validate(s, fid, o, prior = []) {
       if (o.kind === 'march' && u.location !== o.from) return `${u.name}不在出发地`;
     }
     if (o.kind === 'march') {
-      if (!roadBetween(o.from, o.to)) return '本季仅可沿邻接铁路、陆路或海路推进一段';
+      const reach = reachableTargets(s, fid, o.from).find(x => x.to === o.to);
+      if (!reach) return '仅可沿邻接路/航线推进，或经友方2级+铁路跨2–3城调防';
       const b = ownerOf(s, o.to);
       if (b && !isFriendly(s, fid, b) && hasPact(s, fid, b)) return '互不侵犯约尚在，不可冒进';
-      if (b && isFriendly(s, fid, b) && fid !== b && s.unitedFront?.includes(fid) && s.unitedFront?.includes(b)) {
-        // 允许统战盟友增援受围城池
-      }
       if (o.units.some(id => !s.units[id].commander)) return '出征前须委任师旅长';
       if (mustGuard(s, fid, o.from)) {
         const departing = new Set([...o.units, ...prior.filter(x => x.kind === 'march').flatMap(x => x.units)]);
@@ -204,13 +318,11 @@ function validate(s, fid, o, prior = []) {
   return '无效指令类型';
 }
 
-// 离线高拟真策略 AI（按制度/战略性格 doctrine 各自独立决策）
 function plan(s, fid) {
   if (!live(s, fid)) return [];
   const f = s.factions[fid];
   const ord = [];
 
-  // 纯外交席位（美国或失尽据点的外国势力）
   if (f.offmapOnly || f.footholdLost) {
     const chn = activeOnMap(s).filter(k => !s.factions[k].isForeign && k !== 'S_WANG');
     if (chn.length) {
@@ -225,15 +337,13 @@ function plan(s, fid) {
   const tied = new Set(V(s.sieges).flatMap(r => r.units || []));
   let spare = f.silver + budget(s, fid).net;
   const isAgg = ['imperial','aggressive'].includes(f.doctrine);
-
-  // 日本在 1931秋 前克制，1931秋 后依历史大势主动进攻周边弱点
   const jpQuiet = fid === 'F_JP' && s.t < 26;
   const westPassive = ['F_UK','F_FR','F_DE','F_SU'].includes(fid);
 
   for (const cid of [...new Set(us.map(u => u.location))].sort()) {
     if (s.sieges?.[cid]) continue;
     const group = us.filter(u => u.location === cid && !tied.has(u.id) && u.commander && u.muster_turn !== s.t)
-      .sort((a, b) => b.soldiers - a.soldiers);
+      .sort((a, b) => unitReadiness(s, b) - unitReadiness(s, a));
     if (!group.length) continue;
 
     if (westPassive) {
@@ -241,13 +351,26 @@ function plan(s, fid) {
       continue;
     }
 
-    const mobile = group.slice();
+    const mobile = group.slice(0, Math.min(group.length, 5));
     const nbs = neighbors(cid);
     const enemyNb = nbs.filter(k => { const b = ownerOf(s, k); return b && !isFriendly(s, fid, b); });
-    if (mobile.length > 1 && (enemyNb.length || cid === f.capital)) mobile.pop();
+    if (mobile.length > 1 && group.length === mobile.length && (enemyNb.length || cid === f.capital)) mobile.pop();
+
+    // If rear city is overcrowded (> supplyCap), redeploy excess unit toward frontline
+    const supCap = globalThis.Rules.citySupplyCap(s, cid);
+    if (!enemyNb.length && group.length > supCap) {
+      const frontNb = nbs.find(n => isFriendly(s, fid, ownerOf(s, n)) && neighbors(n).some(x => ownerOf(s, x) && !isFriendly(s, fid, ownerOf(s, x))));
+      if (frontNb) {
+        const moveOne = [group[group.length - 1].id];
+        if (!validate(s, fid, { kind: 'march', from: cid, to: frontNb, units: moveOne })) {
+          ord.push({ kind: 'march', from: cid, to: frontNb, units: moveOne });
+          continue;
+        }
+      }
+    }
 
     let bestScore = -1, bestTo = null;
-    if (!jpQuiet) {
+    if (!jpQuiet && mobile.length) {
       for (const dest of nbs) {
         const b = ownerOf(s, dest);
         if (b && isFriendly(s, fid, b)) {
@@ -258,12 +381,10 @@ function plan(s, fid) {
           continue;
         }
         if (b && hasPact(s, fid, b)) continue;
-        // 避免本土势力在 1931 前自杀式进攻英法德苏日租借口岸
         if (!f.isForeign && dest.startsWith('F') && yr < 1945 && f.nationalism < 75) continue;
-        // 日本不先手打英法德苏（除非 1942 后打香港）
         if (fid === 'F_JP' && s.factions[b]?.isForeign && !(b === 'F_UK' && s.t >= 68)) continue;
         if (fid === 'F_JP' && s.factions[b]?.vassalOf === 'F_JP') continue;
-        const p = winProb(forcePower(s, mobile), forcePower(s, garrison(s, dest), true));
+        const p = winProb(frontPower(s, mobile), frontPower(s, garrison(s, dest), true));
         const threshold = isAgg ? 0.56 : (f.doctrine === 'fortify' ? 0.78 : 0.65);
         if (p >= threshold && head(mobile) >= 2200) {
           const sc = p + (dest === 'C01' && fid === 'F_JP' ? 0.6 : 0) + (globalThis.DB.sites[dest]?.is_hub ? 0.25 : 0) + draw(s, 'atk', fid, cid, dest) * 0.25;
@@ -276,11 +397,10 @@ function plan(s, fid) {
       ord.push({ kind: 'march', from: cid, to: bestTo, units: mobile.map(u => u.id) });
       spare -= 1200;
     } else if (group.some(u => u.xp < 70)) {
-      ord.push({ kind: 'train', units: group.map(u => u.id) });
+      ord.push({ kind: 'train', units: group.slice(0, 5).map(u => u.id) });
     }
   }
 
-  // 在野人才延揽
   if (!f.isForeign) {
     const pool = globalThis.Rules.eligiblePool(s);
     if (pool.length && spare > 1000) {
@@ -289,7 +409,6 @@ function plan(s, fid) {
     }
   }
 
-  // 外交动作：若弱小势力有强敌且无附庸，择机通电交好列强或求购外械
   if (!f.isForeign && draw(s, 'dip', fid) < 0.45) {
     const tgt = fid === 'S_CPC' ? 'F_SU' : (fid === 'S_KMT' ? (yr >= 1938 ? 'F_US' : 'F_DE') : 'F_US');
     if (live(s, tgt)) {
@@ -299,14 +418,14 @@ function plan(s, fid) {
   return ord;
 }
 
-// 行动面统一结算
 function resolve(input, playerOrders = [], overrides = {}) {
   const s = JSON.parse(JSON.stringify(input));
   const me = s.me;
   const allOnMap = activeOnMap(s);
   const allLive = K(s.factions).filter(f => live(s, f)).sort();
   const report = [];
-  const highlights = []; // 供《申报》号外动画展示
+  const highlights = [];
+  const changedCities = {};
   const book = {};
   const ledger = {};
   const trains = new Set();
@@ -319,10 +438,13 @@ function resolve(input, playerOrders = [], overrides = {}) {
 
   const note = (text, important = false) => {
     report.push(text);
-    if (important && highlights.length < 10) highlights.push(text);
+    if (important && highlights.length < 12) highlights.push(text);
+  };
+  const markCityChange = (cid, from, to, reason) => {
+    if (from !== to) changedCities[cid] = { from, to, reason };
   };
 
-  // 1. 收集并校验各方封令（严格隔离快照，互不可见）
+  // 1. 收集并校验各方封令
   for (const fid of allLive) {
     book[fid] = [];
     const req = fid === me ? playerOrders : (Object.prototype.hasOwnProperty.call(overrides, fid) ? overrides[fid] : plan(input, fid));
@@ -351,9 +473,11 @@ function resolve(input, playerOrders = [], overrides = {}) {
     for (const o of book[fid]) {
       if (o.kind === 'train') o.units.forEach(id => trains.add(id));
       if (o.kind === 'march') {
+        const reach = reachableTargets(input, fid, o.from).find(x => x.to === o.to);
+        const rt = reach?.mode || 'road';
         const found = marches.find(m => m.f === fid && m.from === o.from && m.to === o.to);
         if (found) found.us.push(...o.units.map(id => s.units[id]));
-        else marches.push({ f: fid, from: o.from, to: o.to, us: o.units.map(id => s.units[id]), rt: roadBetween(o.from, o.to)?.[2] || 'road' });
+        else marches.push({ f: fid, from: o.from, to: o.to, us: o.units.map(id => s.units[id]), rt });
         o.units.forEach(id => moving.add(id));
       }
       if (o.kind === 'hire') (offered[o.pid] ??= []).push(fid);
@@ -373,7 +497,7 @@ function resolve(input, playerOrders = [], overrides = {}) {
     }
   }
 
-  // 2. 财政结算（银元收支、欠饷减员与士气）
+  // 2. 财政结算 & 科研点推进 & 政策/通胀/派系演化
   for (const fid of allOnMap) {
     const f = s.factions[fid];
     const b = budget(input, fid, book[fid]);
@@ -394,6 +518,40 @@ function resolve(input, playerOrders = [], overrides = {}) {
     } else {
       for (const u of ownUnits(s, fid)) u.short = false;
     }
+
+    // 科研推进
+    if (!f.activeTech) f.activeTech = globalThis.Rules.pickNextAutoTech(f);
+    if (f.activeTech) {
+      const tech = globalThis.DB.techs.find(x => x.id === f.activeTech);
+      if (tech) {
+        f.techProg = (f.techProg || 0) + (b.rp || 0);
+        if (f.techProg >= tech.cost) {
+          f.techProg -= tech.cost;
+          f.techs ??= [];
+          if (!f.techs.includes(tech.id)) f.techs.push(tech.id);
+          f.activeTech = globalThis.Rules.pickNextAutoTech(f);
+          if (fid === me) note(`【科研突破】完成【${tech.name}】！${tech.desc}`, true);
+        }
+      }
+    }
+
+    // 宏观通胀与法案自然演进
+    let dInfl = f.currency === 'wartime' ? 10 : f.currency === 'fabi' ? 2 : -1;
+    if (f.taxRate === 'high') dInfl += 1;
+    if (globalThis.DB.policies?.conscript?.options?.[f.policies?.conscript]?.infl) {
+      dInfl += globalThis.DB.policies.conscript.options[f.policies.conscript].infl;
+    }
+    if (hasTech(s, fid, 'T_POL1')) dInfl -= 2;
+    f.inflation = clip((f.inflation || 0) + dInfl, 0, 80);
+
+    const pol = f.policies || {};
+    const pr = globalThis.DB.policies?.regime?.options?.[pol.regime] || {};
+    const pl = globalThis.DB.policies?.land?.options?.[pol.land] || {};
+    const pp = globalThis.DB.policies?.press?.options?.[pol.press] || {};
+    const pc = globalThis.DB.policies?.conscript?.options?.[pol.conscript] || {};
+    f.stability = clip((f.stability || 60) + (pr.stab || 0) + (pl.stab || 0) + (pp.stab || 0) + (pc.stab || 0), 15, 100);
+    f.legitimacy = clip((f.legitimacy || 50) + (pr.legit || 0) + (pp.legit || 0), 10, 100);
+    f.nationalism = clip((f.nationalism || 50) + (pr.nat || 0) + (pl.nat || 0) + (pp.nat || 0) + (pc.nat || 0), 10, 100);
   }
 
   // 3. 在野延揽竞争
@@ -454,9 +612,7 @@ function resolve(input, playerOrders = [], overrides = {}) {
           relAdd(fid, tgt, 8);
           if (fid === me) note(`军械协定 · ${facName(s, tgt)}允准售予【${gearName}】制式配额，可赴【军务】换装！`, true);
           pushTelegram(fid, tgt, '采购外械', o.text, `允准开放${gearName}采购配额。`);
-        } else if (fid === me) {
-          note(`采购外械 · ${facName(s, tgt)}婉拒，建议先【通电交好】将友好度提至 25 以上`);
-        }
+        } else if (fid === me) note(`采购外械 · ${facName(s, tgt)}婉拒，建议先【通电交好】将友好度提至 25 以上`);
       } else if (o.action === '商请贷款') {
         if (ok) {
           const amt = s.factions[tgt].isForeign ? 5500 : 3200;
@@ -491,7 +647,6 @@ function resolve(input, playerOrders = [], overrides = {}) {
           const defChance = clip((65 - p.loyalty) * 0.018 + (p.ethos === '妥协摇摆' ? 0.25 : p.ethos === '实利军阀' ? 0.1 : -0.1), 0.05, 0.85);
           if (rnd('subvert', fid, o.pid) < defChance) {
             p.faction_id = fid; p.loyalty = 64; p.role = '待任';
-            // 清理原职
             const tf = s.factions[tgt];
             for (const k of K(tf.offices)) if (tf.offices[k] === p.id) delete tf.offices[k];
             for (const k of K(tf.governors)) if (tf.governors[k] === p.id) delete tf.governors[k];
@@ -506,29 +661,42 @@ function resolve(input, playerOrders = [], overrides = {}) {
     }
   }
 
-  // 5. 行动面军事结算：途中遭遇战 -> 守军野战预判 -> 攻城 / 留围
+  // 5. 行动面军事结算（5v5 交战正面，预备梯队支援）
   const loseSoldiers = (us, ratio) => {
+    const { vanguard, reserve } = splitFrontage(s, us);
     const total = head(us);
     if (!total) return 0;
     const drop = round(total * clip(ratio, 0, 0.92));
-    let paid = 0, seen = 0;
-    for (const u of us) {
-      seen += u.soldiers;
-      const target = round(drop * seen / total);
-      const d = target - paid;
-      u.soldiers = Math.max(0, u.soldiers - d);
-      paid = target;
-      fought.add(u.id);
-    }
-    return paid;
+    const applyGroup = (grp, amt) => {
+      const gt = head(grp);
+      if (!gt || !amt) return 0;
+      let paid = 0, seen = 0;
+      for (const u of grp) {
+        seen += u.soldiers;
+        const target = round(amt * seen / gt);
+        const d = target - paid;
+        u.soldiers = Math.max(0, u.soldiers - d);
+        paid = target;
+        fought.add(u.id);
+      }
+      return paid;
+    };
+    if (!reserve.length) return applyGroup(vanguard, drop);
+    const vLoss = Math.min(head(vanguard), round(drop * 0.9));
+    const rLoss = drop - vLoss;
+    return applyGroup(vanguard, vLoss) + applyGroup(reserve, rLoss);
   };
+
   const fieldBattle = (a, b, key) => {
-    const p = winProb(forcePower(s, a), forcePower(s, b, true));
+    const fa = splitFrontage(s, a), fb = splitFrontage(s, b);
+    const p = winProb(frontPower(s, a), frontPower(s, b, true));
     const win = rnd('field', key) < p;
     const x = loseSoldiers(a, (win ? 0.08 : 0.24) + rnd('la', key) * 0.14);
     const y = loseSoldiers(b, (win ? 0.24 : 0.08) + rnd('lb', key) * 0.14);
     [...a, ...b].forEach(u => fielded.add(u.id));
-    return { win, x, y, p };
+    const tag = `${fa.vanguard.length}v${fb.vanguard.length}`;
+    const resNote = (fa.reserve.length || fb.reserve.length) ? `（预备${fa.reserve.length}/${fb.reserve.length}）` : '';
+    return { win, x, y, p, tag: `${tag}${resNote}` };
   };
 
   for (const m of marches) {
@@ -537,7 +705,7 @@ function resolve(input, playerOrders = [], overrides = {}) {
       if (m.us.concat(n.us).some(u => fielded.has(u.id))) continue;
       const res = fieldBattle(m.us, n.us, `road:${[m.from, n.from].sort().join('-')}`);
       (res.win ? n : m).stop = true;
-      note(`遭遇战 · ${siteName(m.from)}—${siteName(n.from)}，${facName(s, m.f)}损 ${res.x}，${facName(s, n.f)}损 ${res.y}，${facName(s, res.win ? m.f : n.f)}胜`, m.f === me || n.f === me);
+      note(`遭遇战(${res.tag}) · ${siteName(m.from)}—${siteName(n.from)}，${facName(s, m.f)}损 ${res.x}，${facName(s, n.f)}损 ${res.y}，${facName(s, res.win ? m.f : n.f)}胜`, m.f === me || n.f === me);
     }
   }
 
@@ -546,7 +714,7 @@ function resolve(input, playerOrders = [], overrides = {}) {
     if (m.stop) continue;
     if (isFriendly(input, m.f, ownerOf(input, m.to))) {
       m.us.forEach(u => u.location = m.to);
-      if (m.f === me) note(`调防 · ${head(m.us)} 人${m.rt === 'rail' ? '乘铁路' : '抵'}${siteName(m.to)}`);
+      if (m.f === me) note(`调防 · ${head(m.us)} 人${m.rt === 'rail_express' ? '经干线战略铁运' : m.rt === 'rail' ? '乘铁路' : '抵'}${siteName(m.to)}`);
       continue;
     }
     m.us.forEach(u => u.location = null);
@@ -577,14 +745,13 @@ function resolve(input, playerOrders = [], overrides = {}) {
       const topWinner = () => K(shares()).sort((a, b) => (merit[b] || 0) - (merit[a] || 0) || shares()[b] - shares()[a])[0];
       const sideStr = K(shares()).map(k => facName(s, k)).join('、');
 
-      // 守军野战预判（出城迎击 or 闭城依托工事坚守）
       if (!cont && head(mobileGuards) > 0 && !us.concat(mobileGuards).some(u => fielded.has(u.id))) {
-        const dp = 1 - winProb(forcePower(s, us), forcePower(s, mobileGuards, true));
+        const dp = 1 - winProb(frontPower(s, us), frontPower(s, mobileGuards, true));
         const thresh = s.factions[old]?.sortieThreshold ?? 0.45;
         if (dp > thresh) {
           const parts = shares(), r = fieldBattle(us, mobileGuards, `city:${dest}:${key}`);
           credit(parts, r.y);
-          note(`野战 · ${siteName(dest)}守军出城（估胜${round(dp * 100)}%），${sideStr}损 ${r.x}，守军损 ${r.y}，${r.win ? '攻方乘胜抵城' : '攻军受挫退回'}`, relevant);
+          note(`野战(${r.tag}) · ${siteName(dest)}守军出城（估胜${round(dp * 100)}%），${sideStr}损 ${r.x}，守军损 ${r.y}，${r.win ? '攻方乘胜抵城' : '攻军受挫退回'}`, relevant);
           if (!r.win) continue;
         } else if (relevant) {
           note(`城防 · ${siteName(dest)}守军估胜${round(dp * 100)}%，凭工事闭城坚守`);
@@ -594,8 +761,10 @@ function resolve(input, playerOrders = [], overrides = {}) {
       let capture = !head(guards);
       if (!capture) {
         const wallBoost = 1 + (city.defense_bonus || 12) / 100;
-        const ratio = forcePower(s, us, false, true) / Math.max(1, forcePower(s, guards, true, true) * wallBoost);
-        const capProb = 1 / (1 + ((2.1 / ratio) ** 2.8) * (0.65 ** (roundNo - 1)));
+        const ua = splitFrontage(s, us), gd = splitFrontage(s, guards);
+        const ratio = frontPower(s, us, false, true) / Math.max(1, frontPower(s, guards, true, true) * wallBoost);
+        const engBonus = us.some(u => u.attachments?.includes('工兵通信营')) ? 0.56 : 0.65;
+        const capProb = 1 / (1 + ((2.1 / ratio) ** 2.8) * (engBonus ** (roundNo - 1)));
         capture = rnd('wall', dest, key) < capProb;
         const parts = shares();
         const x = loseSoldiers(us, (capture ? 0.06 : 0.13) + rnd('wa', dest, key) * 0.12);
@@ -603,16 +772,16 @@ function resolve(input, playerOrders = [], overrides = {}) {
         credit(parts, y);
         if (!head(us)) capture = false; else if (!head(guards)) capture = true;
         const stays = !capture && head(us) > 0 && ratio >= (cont ? 1.0 : 1.35);
-        note(`攻城战 · ${siteName(dest)}第${roundNo}季：${sideStr}损 ${x}，守军损 ${y}，${capture ? '城破易手！' : stays ? '留军围困' : '攻方暂退'}`, relevant || capture);
+        note(`攻城战(${ua.vanguard.length}v${gd.vanguard.length}) · ${siteName(dest)}第${roundNo}季：${sideStr}损 ${x}，守军损 ${y}，${capture ? '城破易手！' : stays ? '留军围困' : '攻方暂退'}`, relevant || capture);
         if (stays) { rings[dest] = { by: topWinner(), units: us.map(u => u.id), round: roundNo, merit }; blocked.add(dest); }
       }
 
       if (capture) {
         const w = topWinner();
         city.owner = w;
-        city.autonomy = Math.min(72, (city.autonomy || 20) + 28); // 新占城池初始高自治，需削藩整编
+        markCityChange(dest, old, w, '攻克');
+        city.autonomy = Math.min(72, (city.autonomy || 20) + 28);
         if (old && s.factions[old]?.governors?.[dest]) delete s.factions[old].governors[dest];
-        // 收复外国驻点大幅提振全民族民气！
         if (dest.startsWith('F') && !s.factions[w]?.isForeign) {
           s.factions[w].nationalism = Math.min(100, s.factions[w].nationalism + 12);
           s.factions[w].legitimacy = Math.min(100, s.factions[w].legitimacy + 10);
@@ -638,10 +807,8 @@ function resolve(input, playerOrders = [], overrides = {}) {
     const held = ownCities(s, fid);
     if (!held.includes(f.capital)) f.capital = held[0] || null;
     if (!held.length) {
-      // 清空该势力所有部队
       for (const u of V(s.units)) if (u.faction_id === fid) delete s.units[u.id];
       if (f.isForeign) {
-        // 核心铁律：外国势力失尽据点 -> 清空部队，footholdLost=true，保留纯外交席位，绝不 eliminated！
         if (!f.footholdLost) {
           f.footholdLost = true;
           f.eliminated = false;
@@ -674,48 +841,53 @@ function resolve(input, playerOrders = [], overrides = {}) {
       if (fallback) { u.location = fallback; if (fid === me) note(`撤守 · ${u.name}退至${siteName(fallback)}`); }
       else delete s.units[u.id];
     }
-    if (fought.has(u.id)) u.xp = Math.min(100, u.xp + 3);
+    if (fought.has(u.id)) u.xp = Math.min(100, u.xp + 4);
     if (trains.has(u.id) && !u.short && !fought.has(u.id) && !blocked.has(u.location)) {
-      u.xp = Math.min(82, u.xp + 6 + Math.floor(globalThis.Rules.cabinetScore(input, fid, '整编') * 0.8));
+      let gain = 6 + Math.floor(globalThis.Rules.cabinetScore(input, fid, '整编') * 0.8);
+      if (hasTech(s, fid, 'T_MIL1')) gain = round(gain * 1.35);
+      u.xp = Math.min(86, u.xp + gain);
     }
   }
 
-  // 8. 派系忠奸分化：低拥戴异派督办可能通电独立 / 附逆（民国最大时代特色！）
+  // 8. 派系忠奸分化与低拥戴易帜
   for (const fid of activeOnMap(s)) {
     const f = s.factions[fid];
     if (f.isForeign) continue;
     const sys = globalThis.DB.systems[f.system] || { nat_delta: 0 };
     f.nationalism = clip(f.nationalism + sys.nat_delta, 10, 100);
+    const bal = globalThis.Rules.cliqueBalance(s, fid);
+    const pressSafe = f.policies?.press === '新闻检查';
 
-    // 拥戴度自然漂移
     for (const p of V(s.people)) {
       if (!p.alive || p.faction_id !== fid) continue;
       let dl = f.nationalism >= 65 ? 1 : (f.nationalism < 35 ? -2 : 0);
-      if (f.short > 0 || ledger[fid]?.deficit > 0) dl -= 4;
-      if (!globalThis.Rules.isMainClique(f, p)) dl -= 1;
+      if (ledger[fid]?.deficit > 0) dl -= 4;
+      if (bal.state === 'balanced') dl += 2;
+      if (bal.state === 'dominant' && !globalThis.Rules.isMainClique(f, p)) dl -= 2;
+      if (!globalThis.Rules.isMainClique(f, p) && !hasTech(s, fid, 'T_POL3')) dl -= 1;
       p.loyalty = clip((p.loyalty || 60) + dl, 5, 100);
     }
 
-    // 检查督办是否低拥戴通电易帜（每季至多 1 次防失控）
     const held = ownCities(s, fid);
     if (held.length >= 3) {
+      const rebelProb = pressSafe ? 0.20 : 0.35;
       for (const [cid, pid] of E(f.governors || {})) {
         const p = s.people[pid];
         if (!p || p.faction_id !== fid || cid === f.capital || p.loyalty >= 28) continue;
-        if (rnd('rebel', fid, cid, pid) < 0.35) {
+        if (rnd('rebel', fid, cid, pid) < rebelProb) {
           if (p.ethos === '妥协摇摆' && onMap(s, 'F_JP') && neighbors(cid).some(n => ownerOf(s, n) === 'F_JP')) {
-            // 落水附逆投靠日军或伪府
             const flipTo = onMap(s, 'S_WANG') ? 'S_WANG' : 'F_JP';
             s.cities[cid].owner = flipTo;
+            markCityChange(cid, fid, flipTo, '附逆');
             delete f.governors[cid];
             p.faction_id = flipTo; p.loyalty = 55; p.role = '附逆伪官';
             f.nationalism = Math.max(10, f.nationalism - 4);
-            note(`【号外】派系叛变！${facName(s, fid)}驻${siteName(cid)}督办${p.name}拥戴度过低，竟通电附逆投向${facName(s, flipTo)}！`, true);
+            note(`【号外】派系叛变！${facName(s, fid)}驻${siteName(cid)}督办${p.name}通电附逆，投向${facName(s, flipTo)}！`, true);
           } else {
-            // 倒戈投向友好/最强邻邦
             const alt = neighbors(cid).map(n => ownerOf(s, n)).find(k => k && k !== fid && !s.factions[k]?.isForeign && !s.factions[k]?.eliminated);
             if (alt) {
               s.cities[cid].owner = alt;
+              markCityChange(cid, fid, alt, '易帜');
               delete f.governors[cid];
               p.faction_id = alt; p.loyalty = 62; p.role = siteName(cid) + '督办';
               note(`【号外】忠奸分化！${p.name}因派系失和通电易帜，率${siteName(cid)}归附${facName(s, alt)}！`, true);
@@ -727,7 +899,7 @@ function resolve(input, playerOrders = [], overrides = {}) {
     }
   }
 
-  // 9. 更新围城与城市兵役恢复
+  // 9. 更新围城与城市兵役/自治恢复
   for (const [dest, ring] of E(rings)) {
     ring.units = ring.units.filter(id => s.units[id] && roadBetween(s.units[id].location, dest) && !isFriendly(s, ownerOf(s, dest), s.units[id].faction_id));
     if (!ring.units.length) delete rings[dest];
@@ -737,9 +909,15 @@ function resolve(input, playerOrders = [], overrides = {}) {
     if (s.sieges[cid]) continue;
     const f = s.factions[c.owner];
     const sys = globalThis.DB.systems[f?.system] || { reserve: 1 };
-    const add = round(c.reserve_cap * 0.055 * sys.reserve);
+    const pol = f?.policies || {};
+    const resMult = (globalThis.DB.policies?.regime?.options?.[pol.regime]?.res || 1) *
+                    (globalThis.DB.policies?.land?.options?.[pol.land]?.res || 1) *
+                    (globalThis.DB.policies?.conscript?.options?.[pol.conscript]?.res || 1) *
+                    (hasTech(s, c.owner, 'T_POL4') ? 1.3 : 1);
+    const add = round(c.reserve_cap * 0.055 * sys.reserve * resMult);
     c.reserve = Math.min(c.reserve_cap, (c.reserve || 0) + add);
-    if (c.autonomy > 10 && f && !f.isForeign) c.autonomy = Math.max(10, c.autonomy - 1);
+    const autoDrop = 1 + Math.abs(globalThis.DB.policies?.regime?.options?.[pol.regime]?.auto || 0) + Math.abs(globalThis.DB.policies?.land?.options?.[pol.land]?.auto || 0);
+    if (c.autonomy > 10 && f && !f.isForeign) c.autonomy = Math.max(10, c.autonomy - Math.min(3, autoDrop));
   }
   for (const fid of activeOnMap(s)) {
     s.factions[fid].reserve = ownCities(s, fid).reduce((a, cid) => a + (s.cities[cid].reserve || 0), 0);
@@ -748,19 +926,18 @@ function resolve(input, playerOrders = [], overrides = {}) {
   // 10. 季初总账 & 推进时间
   if (ledger[me]) {
     const lm = ledger[me];
-    report.unshift(`财政总账 · 期初 ${lm.start}，实收 ${lm.income}，军饷 ${lm.upkeep}${lm.tribute ? `（含协饷净额 ${lm.tribute >= 0 ? '+' : ''}${lm.tribute}）` : ''}，结余 ${s.factions[me].silver} 银元`);
+    report.unshift(`财政总账 · 期初 ${lm.start}，实收 ${lm.income}（含铁运 ${lm.railIncome}），支出 ${lm.upkeep}，科研 +${lm.rp} RP，通胀 ${s.factions[me].inflation}%，结余 ${s.factions[me].silver} 银元`);
   }
   s.t += 1;
   report.push(...globalThis.Rules.openTalent(s));
 
-  // 记录进《世界书》供独立 Subagent 长线记忆不失忆
   s.worldBook ??= [];
   if (highlights.length) {
     s.worldBook.unshift(`[${globalThis.DB.shortDate(s.t - 1)}] ${highlights[0]}`);
     if (s.worldBook.length > 24) s.worldBook.length = 24;
   }
 
-  // 自动给 AI 势力做内政补员（人类玩家不动）
+  // 11. AI 内政、补员、升级编制、加装机枪/火炮、修筑铁路
   for (const fid of activeOnMap(s)) {
     if (fid === me || Object.prototype.hasOwnProperty.call(overrides, fid)) continue;
     const f = s.factions[fid];
@@ -769,24 +946,40 @@ function resolve(input, playerOrders = [], overrides = {}) {
       if (targetCity && s.cities[targetCity].autonomy > 28) globalThis.Rules.reformCity(s, fid, targetCity, 'integrate');
       else if (targetCity && s.cities[targetCity].industry < 3 && f.silver > 7000) globalThis.Rules.reformCity(s, fid, targetCity, 'industry');
     }
-    // 补充主力部队缺额
+    if (f.silver > 8500) {
+      for (const a of ownCities(s, fid)) {
+        const b = neighbors(a).find(n => ownCities(s, fid).includes(n) && globalThis.Rules.railLevel(s, a, n) < 2 && !globalThis.Rules.canBuildRail(s, fid, a, n));
+        if (b && f.silver >= globalThis.Rules.railCost(s, fid, a, b) + 3000) {
+          globalThis.Rules.buildRail(s, fid, a, b);
+          break;
+        }
+      }
+    }
     for (const u of ownUnits(s, fid)) {
       if (u.soldiers < u.capacity * 0.8) {
         const add = Math.min(globalThis.Rules.reinforceMax(s, fid, u.id, true), 1500);
         if (add >= 200) globalThis.Rules.reinforceUnit(s, fid, u.id, add);
       }
+      if ((u.tier || 2) < 3 && f.silver > 6500 && !globalThis.Rules.upgradeUnit(s, fid, u.id)) continue;
+      if ((u.attachments?.length || 0) < (globalThis.Rules.UNIT_TIERS[u.tier || 2]?.slots || 1) && f.silver > 5000) {
+        globalThis.Rules.equipUnit(s, fid, u.id, u.attachments?.length || 0, '重机枪连');
+      }
     }
   }
 
-  return { state: s, report, highlights, ledger };
+  return { state: s, report, highlights, ledger, changedCities };
 }
 
 globalThis.Kernel = Object.freeze({
+  COMBAT_WIDTH,
   roadBetween,
   neighbors,
+  reachableTargets,
   isFriendly,
   hasPact,
+  splitFrontage,
   forcePower,
+  frontPower,
   odds,
   budget,
   hireLimit,

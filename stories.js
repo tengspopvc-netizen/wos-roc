@@ -1,11 +1,10 @@
-/* WORLD OS · 民国沙盘 (WOS-ROC V1) 三层明牌实效事件引擎
-   第一层：时代背景大事件（1925–1945，按时间窗与局势条件动态触发，改写历史自动转架空变体）
+/* WORLD OS · 民国沙盘 (WOS-ROC v0.2) 三层明牌实效事件引擎
+   第一层：时代背景大事件（1925–1945，按时间窗动态触发）
    第二层：动态社会/派系特殊事件（学潮、罢工、哗变、军火密约、摇摆将领警示）
-   第三层：玩家所选势力专属事件链（涵盖各主要势力，贴合党外有党、党内有派） */
+   第三层：玩家势力专属事件链（重点深挖国民政府 22 个历史事件，涵盖广州北伐→南京十年→全面抗战） */
 (() => {
 'use strict';
 
-// effect 应用器：所有数值明牌可见，无暗坑，安全夹紧防 NaN
 function applyEffects(s, fid, eff = {}) {
   const f = s.factions[fid];
   if (!f) return '势力无效';
@@ -26,6 +25,23 @@ function applyEffects(s, fid, eff = {}) {
     f.stability = Math.max(10, Math.min(100, Math.round(f.stability + eff.stability)));
     notes.push(`稳定 ${eff.stability >= 0 ? '+' : ''}${eff.stability}`);
   }
+  if (eff.inflation) {
+    f.inflation = Math.max(0, Math.min(80, Math.round((f.inflation || 0) + eff.inflation)));
+    notes.push(`通胀 ${eff.inflation >= 0 ? '+' : ''}${eff.inflation}%`);
+  }
+  if (eff.rp) {
+    f.techProg = Math.max(0, (f.techProg || 0) + eff.rp);
+    const cur = globalThis.DB?.techs?.find(x => x.id === f.activeTech);
+    if (cur && f.techProg >= cur.cost) {
+      f.techProg -= cur.cost;
+      f.techs ??= [];
+      if (!f.techs.includes(cur.id)) f.techs.push(cur.id);
+      f.activeTech = globalThis.Rules?.pickNextAutoTech?.(f) || null;
+      notes.push(`科研+${eff.rp}（突破【${cur.name}】）`);
+    } else {
+      notes.push(`科研 +${eff.rp} RP`);
+    }
+  }
   if (eff.reserve) {
     const cap = f.capital || Object.keys(s.cities).find(c => s.cities[c].owner === fid);
     if (cap && s.cities[cap]) {
@@ -45,6 +61,65 @@ function applyEffects(s, fid, eff = {}) {
     if (cand) {
       cand.industry += 1;
       notes.push(`${globalThis.DB.sites[cand.id].name}实业升至 ${cand.industry} 级`);
+    }
+  }
+  if (eff.railUpgrade) {
+    s.rails ??= {};
+    const rk = (a, b) => a < b ? `${a}|${b}` : `${b}|${a}`;
+    let pair = Array.isArray(eff.railUpgrade) ? eff.railUpgrade : null;
+    if (pair) {
+      const k = rk(pair[0], pair[1]);
+      if ((s.rails[k] || 0) < 3) {
+        s.rails[k] = (s.rails[k] || 0) + 1;
+        notes.push(`${globalThis.DB.sites[pair[0]].name}—${globalThis.DB.sites[pair[1]].name}铁道升至${s.rails[k]}级`);
+      }
+    } else {
+      const held = Object.keys(s.cities).filter(c => s.cities[c].owner === fid);
+      let done = false;
+      for (const a of held) {
+        for (const b of (globalThis.Kernel?.neighbors?.(a) || [])) {
+          if (s.cities[b]?.owner !== fid) continue;
+          const r = globalThis.Kernel?.roadBetween?.(a, b);
+          if (!r || r[2] === 'sea') continue;
+          const k = rk(a, b);
+          if ((s.rails[k] || 0) < 2) {
+            s.rails[k] = (s.rails[k] || 0) + 1;
+            notes.push(`${globalThis.DB.sites[a].name}—${globalThis.DB.sites[b].name}铁道升至${s.rails[k]}级`);
+            done = true; break;
+          }
+        }
+        if (done) break;
+      }
+    }
+  }
+  if (eff.tacticalGear) {
+    const unit = Object.values(s.units).filter(u => u.faction_id === fid).sort((a, b) => b.xp - a.xp)
+      .find(u => {
+        const capSlots = globalThis.Rules?.UNIT_TIERS?.[u.tier || 2]?.slots || 1;
+        return (u.attachments?.length || 0) < capSlots && !u.attachments?.includes(eff.tacticalGear);
+      });
+    if (unit) {
+      unit.attachments = [...(unit.attachments || []), eff.tacticalGear];
+      notes.push(`${unit.name}获配【${eff.tacticalGear}】`);
+    } else {
+      notes.push(`获颁【${eff.tacticalGear}】嘉奖（军费折现+1200）`);
+      f.silver += 1200;
+    }
+  }
+  if (eff.tierUp) {
+    const unit = Object.values(s.units).filter(u => u.faction_id === fid && (u.tier || 2) < 4)
+      .sort((a, b) => b.xp - a.xp)[0];
+    if (unit) {
+      unit.tier = (unit.tier || 2) + 1;
+      unit.capacity = globalThis.Rules?.UNIT_TIERS?.[unit.tier]?.cap || unit.capacity;
+      notes.push(`${unit.name}晋升【${globalThis.Rules?.UNIT_TIERS?.[unit.tier]?.name || unit.tier + '阶'}】`);
+    }
+  }
+  if (eff.policy && typeof eff.policy === 'object') {
+    f.policies ??= {};
+    for (const [k, v] of Object.entries(eff.policy)) {
+      f.policies[k] = v;
+      notes.push(`颁布【${v}】`);
     }
   }
   if (eff.loyalty) {
@@ -251,13 +326,96 @@ const DYNAMIC_EVENTS = [
 // 3. 玩家所选势力专属事件链
 const FACTION_EVENTS = {
   S_KMT: [
-    { id:'FK_1', title:'黄埔校风与派系分流', desc:'黄埔军校毕业生日众，但与粤军、桂军及改组派政见摩擦频生。', opts:[
-      { label:'厚植黄埔嫡系骨干', note:'全军熟练+6 · 全员拥戴-4', eff:{ xp:6, loyalty:-4 } },
-      { label:'推行兼收并蓄联席会', note:'全员拥戴+10 · 银元-1200', eff:{ loyalty:10, silver:-1200 } },
+    // 广州建军与北伐期 (1925–1927)
+    { id:'FK_01', t0:0, t1:3, title:'黄埔军校扩编与东征教导团', desc:'广东革命根据地亟待肃清陈炯明残部与商团余孽，黄埔军校学生军声望鹊起，但与粤桂客军摩擦日深。', opts:[
+      { label:'拔擢黄埔教导团、加装重机枪', note:'配发【重机枪连】 · 全军熟练+6 · 拥戴-3', eff:{ tacticalGear:'重机枪连', xp:6, loyalty:-3 } },
+      { label:'兼收并蓄、召开各军联席会', note:'全员拥戴+10 · 银元-1200 · 兵役+2000', eff:{ loyalty:10, silver:-1200, reserve:2000 } },
     ]},
-    { id:'FK_2', title:'江浙财阀与中央银行公债', desc:'上海金融巨头愿承销关税库券，但要求财政部长由财界信赖之人出任。', opts:[
-      { label:'发行公债充实国库', note:'银元+5200 · 自治+3%', eff:{ silver:5200, autonomy:3 } },
-      { label:'强化国库监管限额发行', note:'银元+2400 · 民气+5 · 法统+4', eff:{ silver:2400, nationalism:5, legitimacy:4 } },
+    { id:'FK_02', t0:1, t1:4, title:'廖仲恺财政统一与广东税制整顿', desc:'各军截留广东厘金与盐税积弊甚重，廖仲恺力主将财政与海关关余收归国民政府统筹。', opts:[
+      { label:'铁腕统一财政、税权归公', note:'全境自治-8% · 银元+3200 · 稳定+4', eff:{ autonomy:-8, silver:3200, stability:4 } },
+      { label:'宽恤粤商侨汇、积蓄民望', note:'银元+1800 · 民气+7 · 科研+12', eff:{ silver:1800, nationalism:7, rp:12 } },
+    ]},
+    { id:'FK_03', t0:3, t1:6, title:'西山会议与党内左右派系之争', desc:'老同盟会元老与改组派就容共、建制与外交路线激烈争锋，“党外有党、党内有派”暗潮汹涌。', opts:[
+      { label:'调和元老与改组派维持平衡', note:'全员拥戴+8 · 法统+6 · 稳定+5', eff:{ loyalty:8, legitimacy:6, stability:5 } },
+      { label:'强化中枢党务集权与纪律', note:'颁布【训政集权】 · 自治-5% · 拥戴-4', eff:{ policy:{regime:'训政集权'}, autonomy:-5, loyalty:-4 } },
+    ]},
+    { id:'FK_04', t0:5, t1:9, title:'北伐总动员与兵站铁道先遣队', desc:'广州誓师北伐，“打倒列强，除军阀”！参谋部急议抢修粤汉路南段并提前组织前线运输梯队。', opts:[
+      { label:'集中精锐北上两湖、抢修铁路', note:'科研+15 · 兵役+3600 · 银元-1800', eff:{ rp:15, reserve:3600, silver:-1800 } },
+      { label:'兼顾闽赣侧翼、整饬军纪安民', note:'民气+8 · 法统+6 · 银元+1500', eff:{ nationalism:8, legitimacy:6, silver:1500 } },
+    ]},
+    { id:'FK_05', t0:6, t1:10, title:'汀泗桥贺胜桥血战与“铁军”嘉奖', desc:'北伐军沿粤汉线猛攻吴佩孚主力，第四军浴血攻坚名震天下，各方降军蜂拥归附。', opts:[
+      { label:'晋升战功主力建制、表彰铁军', note:'主力部队晋升一阶 · 民气+8 · 银元-1500', eff:{ tierUp:true, nationalism:8, silver:-1500 } },
+      { label:'广发抚恤、妥善收编两湖降卒', note:'兵役+4500 · 全军熟练+4 · 银元-1200', eff:{ reserve:4500, xp:4, silver:-1200 } },
+    ]},
+    { id:'FK_06', t0:7, t1:12, title:'收回汉口九江租界与江汉关税务', desc:'华中商埠民众掀起了收回租界浪潮，外交总长陈友仁正与英方谈判新约条款。', opts:[
+      { label:'据理强硬接管、振奋全国法统', note:'民气+12 · 法统+9 · 英国友好-12', eff:{ nationalism:12, legitimacy:9, rel:{F_UK:-12} } },
+      { label:'折中通商保住江汉关余税源', note:'银元+3400 · 英国友好+10 · 民气+4', eff:{ silver:3400, rel:{F_UK:10}, nationalism:4 } },
+    ]},
+    // 南京十年建国与派系纵横期 (1927–1936)
+    { id:'FK_07', t0:8, t1:14, title:'定都南京与江浙财团关税库券', desc:'南京国民政府奠都江宁，急需巨额建政与北伐军费，上海金融界愿承销公债库券。', opts:[
+      { label:'大额发行关税库券充实国库', note:'银元+5500 · 通胀+5% · 自治+2%', eff:{ silver:5500, inflation:5, autonomy:2 } },
+      { label:'节制发债、严控通胀与财政纪律', note:'银元+2600 · 法统+6 · 通胀-3%', eff:{ silver:2600, legitimacy:6, inflation:-3 } },
+    ]},
+    { id:'FK_08', t0:12, t1:16, title:'二次北伐与胶济铁路绕行交涉', desc:'奉系与直鲁军扼守华北，日军借口护侨横亘山东，是忍辱绕道抢夺平津，还是陈兵齐鲁威慑？', opts:[
+      { label:'绕道急进抢占平津、先定统一', note:'法统+10 · 全军熟练+5 · 民气-4', eff:{ legitimacy:10, xp:5, nationalism:-4 } },
+      { label:'陈兵齐鲁严正照会胶澳驻军', note:'民气+10 · 兵役+2800 · 日本友好-15', eff:{ nationalism:10, reserve:2800, rel:{F_JP:-15} } },
+    ]},
+    { id:'FK_09', t0:14, t1:19, title:'东北易帜谈判：名器换统一', desc:'皇姑屯巨变后，东北少帅面临日方高压与南归呼声，愿在保留地方自主前提下易帜归顺。', opts:[
+      { label:'许以边防自治、促成形式统一', note:'法统+12 · 民气+8 · 奉系友好+25', eff:{ legitimacy:12, nationalism:8, rel:{S_FENG:25} } },
+      { label:'坚持接管关内外路权与税政', note:'银元+2800 · 自治-6% · 奉系友好-10', eff:{ silver:2800, autonomy:-6, rel:{S_FENG:-10} } },
+    ]},
+    { id:'FK_10', t0:16, t1:23, title:'全国编遣会议：裁兵削藩难题', desc:'北伐后全国拥兵二百万耗尽财政，中央欲推行调整师制裁汰杂牌，地方实力派皆心怀戒备。', opts:[
+      { label:'强推中央调整师制、裁汰老弱', note:'银元+3800 · 自治-6% · 拥戴-6', eff:{ silver:3800, autonomy:-6, loyalty:-6 } },
+      { label:'拨付协饷安抚各系、换取稳局', note:'全员拥戴+10 · 稳定+6 · 银元-2400', eff:{ loyalty:10, stability:6, silver:-2400 } },
+    ]},
+    { id:'FK_11', t0:18, t1:26, title:'中央研究院成立与庚款兴学', desc:'蔡元培、丁文江等名士力倡设立中央研究院，以近代科研与地质矿冶夯实国家工业根基。', opts:[
+      { label:'重金设立中央研究院物理矿冶所', note:'科研+32 RP · 银元-2000 · 民气+5', eff:{ rp:32, silver:-2000, nationalism:5 } },
+      { label:'优先扩办兵工专科与理工学堂', note:'实业升级1城 · 科研+14 RP · 银元-1800', eff:{ industry:1, rp:14, silver:-1800 } },
+    ]},
+    { id:'FK_12', t0:28, t1:38, title:'塞克特与法肯豪森顾问团：整训德械师', desc:'德国军事顾问团抵华建议以钨砂矿产易货，在南京建立精锐中央教导总队与德国克虏伯制式师。', opts:[
+      { label:'签约购进德械、配发师属山野炮', note:'解锁【德械】 · 配发【山野炮兵营】 · 德国友好+16', eff:{ gear:'德械', tacticalGear:'山野炮兵营', rel:{F_DE:16}, silver:-2600 } },
+      { label:'引进莱茵兵工机床升级本土军工', note:'实业升级1城 · 科研+20 RP · 德国友好+10', eff:{ industry:1, rp:20, rel:{F_DE:10}, silver:-2200 } },
+    ]},
+    { id:'FK_13', t0:30, t1:36, title:'废两改元与中央银行独占发行权', desc:'全国银两成色不一严重阻碍商贸与税制，财政部拟统一铸发标准银元，整顿上海钱庄银号。', opts:[
+      { label:'推行银本位统一铸币、整饬金库', note:'银元+4000 · 通胀-4% · 自治-5%', eff:{ silver:4000, inflation:-4, autonomy:-5 } },
+      { label:'优待地方银号过渡、稳住商情', note:'银元+2400 · 稳定+6 · 科研+10 RP', eff:{ silver:2400, stability:6, rp:10 } },
+    ]},
+    { id:'FK_14', t0:35, t1:44, title:'民国二十四年法币改革', desc:'美国白银法案抽干华银，宋子文、孔祥熙与英美财界密商废银改用法币，集中白银储备稳固汇兑。', opts:[
+      { label:'全面推行法币、统收白银外汇', note:'银元+6000 · 通胀+4% · 英美友好+12', eff:{ silver:6000, inflation:4, rel:{F_US:12, F_UK:12} } },
+      { label:'渐进兑换准备金、严防物价剧震', note:'银元+3000 · 稳定+7 · 通胀-3%', eff:{ silver:3000, stability:7, inflation:-3 } },
+    ]},
+    { id:'FK_15', t0:38, t1:47, title:'国民经济建设运动与抢通粤汉铁路', desc:'战云密布，铁道部急令抢通粤汉铁路株韶段及浙赣、陇海西延线，打通华中直达广东之大动脉。', opts:[
+      { label:'倾国库抢通粤汉铁路株韶段', note:'衡阳—广州铁路升级 · 银元-2600 · 民气+6', eff:{ railUpgrade:['C40','C43'], silver:-2600, nationalism:6 } },
+      { label:'优先修筑腹地实业铁路支线', note:'随机己方铁道升级 · 科研+16 RP · 银元-1800', eff:{ railUpgrade:true, rp:16, silver:-1800 } },
+    ]},
+    { id:'FK_16', t0:43, t1:49, title:'两广事变与西南政局斡旋', desc:'粤桂集团借“抗日救国”通电反宁，国府亟须决定以政治怀柔纳其入枢，还是陈兵湘粤威慑。', opts:[
+      { label:'政治怀柔、许以副职共谋对外', note:'全员拥戴+9 · 桂粤友好+20 · 稳定+6', eff:{ loyalty:9, rel:{S_GUX:20, S_YUE:20}, stability:6 } },
+      { label:'整军震慑、加速推进中央集权', note:'自治-7% · 全军熟练+4 · 银元-1500', eff:{ autonomy:-7, xp:4, silver:-1500 } },
+    ]},
+    // 全面抗战与大国崛起期 (1937–1945)
+    { id:'FK_17', t0:49, t1:53, title:'淞沪铁血：八十八师与四行仓库孤军', desc:'全面抗战爆发，上海鏖战震动世界。在国际九国公约会议前夕，是否死守闸北以彰民族血性？', opts:[
+      { label:'誓死坚守、壮我抗战国际视听', note:'民气+16 · 美苏友好+12 · 全军熟练+8', eff:{ nationalism:16, rel:{F_US:12, F_SU:12}, xp:8 } },
+      { label:'梯次后撤吴福防线、保全主力师', note:'主力晋升一阶 · 兵役+3600 · 民气+5', eff:{ tierUp:true, reserve:3600, nationalism:5 } },
+    ]},
+    { id:'FK_18', t0:51, t1:57, title:'移驻陪都重庆与川江实业大内迁', desc:'卢作孚率民生公司抢运汉阳、沪宁兵工设备与高校师生西迁川滇，留住工业与文脉火种。', opts:[
+      { label:'倾力护航重工与兵工署内迁', note:'实业升级1城 · 科研+24 RP · 银元-2400', eff:{ industry:1, rp:24, silver:-2400 } },
+      { label:'顺势整编川康防区、筑牢大后方', note:'全境自治-8% · 稳定+7 · 兵役+3200', eff:{ autonomy:-8, stability:7, reserve:3200 } },
+    ]},
+    { id:'FK_19', t0:54, t1:62, title:'资源委员会翁文灏战时重工布局', desc:'资源委员会在西南开发钨锡煤矿、合成汽油与无线电厂，勉力支撑长期抗战消耗。', opts:[
+      { label:'扩建西南矿冶重工与兵工产线', note:'实业升级1城 · 民气+8 · 通胀+3%', eff:{ industry:1, nationalism:8, inflation:3 } },
+      { label:'扩建川滇铁道公路交通命脉', note:'己方铁道升级 · 银元-2000 · 科研+18 RP', eff:{ railUpgrade:true, silver:-2000, rp:18 } },
+    ]},
+    { id:'FK_20', t0:56, t1:63, title:'肃清河内艳电附逆暗流', desc:'汪精卫等主和派密谋河内发难投日，朝野震惊，“抗战到底还是妥协求和”迎来最终摊牌。', opts:[
+      { label:'铁腕开除附逆、重申抗战国策', note:'民气+14 · 法统+10 · 全军熟练+4', eff:{ nationalism:14, legitimacy:10, xp:4 } },
+      { label:'重饷抚慰前线各派、稳住阵脚', note:'全员拥戴+10 · 稳定+6 · 银元-2400', eff:{ loyalty:10, stability:6, silver:-2400 } },
+    ]},
+    { id:'FK_21', t0:64, t1:74, title:'驼峰航线、史迪威公路与美械驻印军', desc:'太平洋战争爆发，美援物资翻越喜马拉雅山源源抵华，中国远征军亟待换装美式装甲重炮。', opts:[
+      { label:'优先换装美械师与铁甲汽车队', note:'解锁【美械】 · 配发【铁甲汽车队】 · 美国友好+18', eff:{ gear:'美械', tacticalGear:'铁甲汽车队', rel:{F_US:18} } },
+      { label:'争取黄金外汇贷款平抑后方通胀', note:'银元+6500 · 通胀-12% · 美国友好+12', eff:{ silver:6500, inflation:-12, rel:{F_US:12} } },
+    ]},
+    { id:'FK_22', t0:75, t1:82, title:'开罗宣言与战后建国宪政纲领', desc:'百年不平等条约废除，中国列席四强，光复东北与台湾已成定局。国民政府须抉择战后宏图。', opts:[
+      { label:'筹划宪政建国与战后工业蓝图', note:'颁布【宪政筹备】 · 科研+35 RP · 法统+14', eff:{ policy:{regime:'宪政筹备'}, rp:35, legitimacy:14 } },
+      { label:'厉兵秣马准备全面收复东北台湾', note:'主力晋升一阶 · 全军熟练+10 · 民气+14', eff:{ tierUp:true, xp:10, nationalism:14 } },
     ]},
   ],
   S_CPC: [
@@ -331,18 +489,23 @@ function getTurnEvent(s) {
   const t = s.t;
   const me = s.me;
 
-  // 1. 优先匹配时代背景大事件
+  // 1. 优先匹配当季时间窗内的玩家势力专属事件（让国民政府玩家深度体验广州→南京→抗战主线）
+  const facPool = FACTION_EVENTS[me] || [];
+  const winFacEvt = facPool.find(e => e.t0 !== undefined && t >= e.t0 && t <= e.t1 && !fired.has(e.id));
+  if (winFacEvt && (t % 2 === 0 || !ERA_EVENTS.find(e => t >= e.t0 && t <= e.t1 && !fired.has(e.id)))) {
+    return Object.assign({ layer: `${s.factions[me]?.short || ''}专属` }, winFacEvt);
+  }
+  // 2. 时代背景大事件
   const era = ERA_EVENTS.find(e => t >= e.t0 && t <= e.t1 && !fired.has(e.id));
   if (era) {
     return Object.assign({ layer: '时代大事件' }, era);
   }
-  // 2. 其次匹配玩家势力专属事件
-  const facPool = FACTION_EVENTS[me] || [];
-  const fEvt = facPool.find(e => !fired.has(e.id));
-  if (fEvt && t % 2 === 1) {
+  // 3. 其余未触发的专属事件
+  const fEvt = facPool.find(e => !fired.has(e.id) && (e.t0 === undefined || t >= e.t0));
+  if (fEvt) {
     return Object.assign({ layer: `${s.factions[me]?.short || ''}专属` }, fEvt);
   }
-  // 3. 再次按确定性哈希选取动态特殊事件（每季 1 张保持体验感与丰富度）
+  // 4. 动态社会/派系特殊事件
   const idx = globalThis.DB.hash32(s.seed || 1, t, 77) % DYNAMIC_EVENTS.length;
   const dyn = DYNAMIC_EVENTS[idx];
   return Object.assign({ layer: '时局特报', id: `${dyn.id}_t${t}` }, dyn);
