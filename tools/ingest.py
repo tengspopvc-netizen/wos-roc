@@ -11,7 +11,7 @@ from PIL import Image
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 IMG = os.path.join(ROOT, "web", "img")
-SPEC = {"p": ((240, 320), 80), "c": ((640, 360), 78), "g": ((256, 256), 80)}  # g = 编制装备插图 g0..g5
+SPEC = {"p": ((240, 320), 80), "c": ((640, 360), 78), "g": ((256, 256), 80), "e": ((640, 360), 76)}  # g = 编制装备插图 g0..g5；e = 《申报》历史事件配图
 
 
 def fit(img, size):
