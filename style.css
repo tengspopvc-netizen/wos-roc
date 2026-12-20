@@ -708,3 +708,18 @@ button.primary, .tabs button.active {
 .wing-delta-pos { color: #246134; font-weight: 700; font-size: 11px; }
 .wing-delta-neg { color: #9c2b1e; font-weight: 700; font-size: 11px; }
 
+/* --- iPhone 17 / 18 Pro Max 单机竖屏专项适配 (402–440×874–956) --- */
+html { -webkit-text-size-adjust: 100%; }
+body.phone-mode #app-shell {
+  width: min(100vw, 440px);
+  height: min(calc(100dvh - 44px), 956px);
+}
+input, select, textarea { font-size: 16px; }
+#toast { top: calc(108px + env(safe-area-inset-top)); }
+#tip-pop { bottom: calc(var(--navH) + env(safe-area-inset-bottom) + 12px); }
+.inside { max-height: 36dvh; -webkit-overflow-scrolling: touch; }
+#page, #content { -webkit-overflow-scrolling: touch; }
+button.xs { min-height: 28px; padding: 3px 8px; font-size: 11.5px; }
+body.phone-mode #page { padding-bottom: calc(28px + env(safe-area-inset-bottom)); }
+
+
