@@ -623,3 +623,88 @@ button.primary, .tabs button.active {
   background: var(--deco), linear-gradient(180deg, #fffdf6, #f5ead0);
   --deco-c: #c4a466; border-color: #b99a5e; padding: 9px 11px; min-height: 58px;
 }
+
+/* --- v2.1 人才名册、属性条、适配矩阵与延揽派系预告 --- */
+.talent-card { display: flex; flex-direction: column; gap: 6px; padding: 10px 11px; }
+.tc-head { display: flex; align-items: flex-start; gap: 9px; }
+.tc-name {
+  font-weight: 700; font-size: 15px; color: #1b2824; cursor: pointer;
+  background: none; border: 0; padding: 0; min-height: 0; box-shadow: none;
+  text-decoration: underline dotted #9f7c42; text-underline-offset: 2px;
+}
+.clickable-person { cursor: pointer; text-decoration: underline dotted rgba(159, 124, 66, 0.75); text-underline-offset: 2px; }
+.avatar.clickable-person { text-decoration: none; }
+.avatar.clickable-person:hover { box-shadow: 0 0 0 2px var(--gold); }
+
+.skill-pills { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; }
+.skill-pill {
+  display: inline-flex; align-items: center; gap: 3px;
+  padding: 2px 6px; border-radius: 3px; font-size: 11px;
+  background: #f3e9d2; border: 1px solid #cbb382; color: #362a19;
+}
+.skill-pill .term { font-size: 11px; }
+.pips { display: inline-flex; gap: 1.5px; margin: 0 1px; }
+.pips i { display: inline-block; width: 5px; height: 7px; border-radius: 1px; background: #d8ccb0; }
+.pips i.on { background: #1d574c; }
+.pips.hi i.on { background: #9f3020; }
+.pips.lg i { width: 8px; height: 9px; }
+
+.skill-detail-row {
+  display: grid; grid-template-columns: 52px 54px 26px 1fr;
+  gap: 6px; align-items: center; font-size: 12px;
+  padding: 4px 0; border-bottom: 1px dashed rgba(138, 108, 60, 0.28);
+}
+.skill-detail-row:last-child { border-bottom: 0; }
+.skill-detail-row b { font-size: 12px; color: #1b2824; }
+.skill-detail-row .eff { font-size: 11px; color: #544630; line-height: 1.35; }
+
+.fit-badge {
+  display: inline-flex; align-items: center; padding: 1px 6px; border-radius: 3px;
+  font-size: 11px; font-weight: 700; white-space: nowrap; border: 1px solid transparent;
+}
+.fit-badge.S { background: #e1f0e3; color: #246134; border-color: #9ec8a4; }
+.fit-badge.A { background: #e1ecf5; color: #1e4a73; border-color: #9ebbd4; }
+.fit-badge.B { background: #f2e8cc; color: #6e4e28; border-color: #d4bc8c; }
+.fit-badge.C { background: #fbe4de; color: #9c2b1e; border-color: #dfb0a4; }
+
+.vol-box {
+  display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin: 5px 0;
+}
+.vol-box > div {
+  background: #f6eedb; border: 1px solid #cbb382; border-radius: 4px;
+  padding: 6px 4px; text-align: center;
+}
+.vol-box small { display: block; font-size: 10.5px; color: #6a5a42; }
+.vol-box b { font-size: 15px; color: #1e2d28; }
+.vol-box > div.warn { background: #fbeae5; border-color: #d89b8d; }
+.vol-box > div.warn b { color: #9c2b1e; }
+.vol-box > div.ok { background: #e5f1e7; border-color: #9ec8a4; }
+.vol-box > div.ok b { color: #246134; }
+
+.fit-row {
+  display: flex; align-items: center; gap: 7px; padding: 5px 0;
+  border-bottom: 1px dashed rgba(138, 108, 60, 0.25); font-size: 12px;
+}
+.fit-row:last-child { border-bottom: 0; }
+
+.rnd-note {
+  background: #f6eed9; border: 1px solid #c3a670; border-left: 3px solid #1d574c;
+  border-radius: 4px; padding: 7px 10px; font-size: 11.5px; line-height: 1.5; color: #3a3021;
+}
+.hire-meta {
+  background: #f5ebd4; border: 1px solid #d0b886; border-radius: 4px;
+  padding: 5px 8px; font-size: 11.5px; line-height: 1.45; color: #342919;
+  display: flex; flex-direction: column; gap: 3px;
+}
+.hire-meta .factors { display: flex; flex-wrap: wrap; gap: 4px; }
+.hire-meta .fac-chip {
+  font-size: 10.5px; padding: 0 5px; border-radius: 3px; background: #fffaf0; border: 1px solid #d3be94;
+}
+.hire-meta .fac-chip.pos { color: #246134; border-color: #9ec8a4; }
+.hire-meta .fac-chip.neg { color: #9c2b1e; border-color: #dfb0a4; }
+.tc-foot { display: flex; align-items: center; justify-content: space-between; gap: 6px; flex-wrap: wrap; }
+.tc-rec { font-size: 11.5px; color: #362a19; display: flex; align-items: center; gap: 5px; flex-wrap: wrap; }
+.gov-grid .card-btn { padding: 7px 9px; gap: 2px; }
+.wing-delta-pos { color: #246134; font-weight: 700; font-size: 11px; }
+.wing-delta-neg { color: #9c2b1e; font-weight: 700; font-size: 11px; }
+

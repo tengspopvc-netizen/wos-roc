@@ -1,5 +1,5 @@
-/* WORLD OS · 民国沙盘 (WOS-ROC v2.0) 主交互逻辑
-   强叙事政局模拟 × 两档真实军械与12项国家工程 × 舆图直操划箭出兵 × 强制急电与战役叙事卡。 */
+/* WORLD OS · 民国沙盘 (WOS-ROC v2.1) 主交互逻辑
+   强叙事政局模拟 × 动态派系与透明人才档案 × 礼聘派系预告 × 舆图直操划箭出兵。 */
 (() => {
 'use strict';
 
@@ -17,6 +17,9 @@ const imgBase = () => DB.IMG_BASE || './img/';
 const avatar = (p, sm = false) => p
   ? `<div class="avatar${sm ? ' sm' : ''}">${Art.personSVG(p)}${DB.imgP?.has(p.id) ? `<img src="${imgBase()}p/${esc(p.id)}.webp" loading="lazy" alt="" onerror="this.remove()">` : ''}</div>`
   : `<div class="avatar${sm ? ' sm' : ''}" style="display:grid;place-items:center;font-size:11px;color:#806f50">空缺</div>`;
+const avatarClick = (p, sm = false) => p
+  ? `<div class="avatar${sm ? ' sm' : ''} clickable-person" data-a="person|${esc(p.id)}" title="查看${esc(p.name)}档案">${Art.personSVG(p)}${DB.imgP?.has(p.id) ? `<img src="${imgBase()}p/${esc(p.id)}.webp" loading="lazy" alt="" onerror="this.remove()">` : ''}</div>`
+  : avatar(null, sm);
 
 const ICONS = {
   舆图: 'M3 6l6-3 6 3 6-3v15l-6 3-6-3-6 3zm6-3v15m6-12v15',
@@ -31,7 +34,7 @@ const stats = arr => `<div class="stats">${arr.map(([a, b]) => `<div class="stat
 const optHtml = (v, label, sel = false) => `<option value="${esc(v)}" ${sel ? 'selected' : ''}>${esc(label)}</option>`;
 
 const TABS = ['舆图','政局','军工整军','外交电报'];
-const APP_VERSION = DB.VERSION || '2.0';
+const APP_VERSION = DB.VERSION || '2.1';
 const SAVE_SCHEMA = 'wos-roc-save-v2-0';
 const STORE_KEY = 'wos.roc.save.v2';
 const canStore = (() => {
@@ -55,6 +58,10 @@ function migrateSave(obj) {
   obj.changedCities = obj.changedCities && typeof obj.changedCities === 'object' ? obj.changedCities : {};
   obj.eventDone = !!obj.eventDone;
   obj.s.wars ??= {}; obj.s.battleHistory ??= [];
+  for (const fid of K(obj.s.factions)) {
+    const fc = obj.s.factions[fid];
+    if (fc && !fc.isForeign && !fc.eliminated) Rules.syncFactionWings(obj.s, fid);
+  }
   return obj;
 }
 
@@ -76,6 +83,7 @@ let expanded = false, folded = false, filterFaction = null, stageOpen = false;
 let aimFrom = null;        // 划箭出兵起点城池 ID
 let deployDraft = null;    // { from, to, unitIds:[] }
 let unitPick = '', unitFilter = 'all', hbChapter = 0, questionText = '';
+let hrScope = 'mine', hrSort = 'all', hrSearch = '', showRndHelp = false;
 let undoStack = [];
 let toastTimer = 0, tipTimer = 0;
 let z = 0.95, X = 0, Y = 0;
@@ -451,13 +459,13 @@ function renderCityDrawer() {
     ])}
     <div class="inside">
       <div class="chips">${meta.tags.map(t => `<span class="chip">${T(t)}</span>`).join('')}</div>
-      <div class="row" style="margin-top:4px"><h3>驻防部队 (${fmt(sumSoldiers(g))}人)</h3><small class="hint end">${gov ? '督办:' + esc(s.people[gov]?.name || '—') : '无督办'} · ${T('兵役')}${fmt(c.reserve)}</small></div>
+      <div class="row" style="margin-top:4px"><h3>驻防部队 (${fmt(sumSoldiers(g))}人)</h3><small class="hint end">${gov ? `<span class="clickable-person" data-a="${mine?'seat|governor|'+cid:'person|'+gov}">督办:${esc(s.people[gov]?.name || '—')}</span>` : (mine ? `<span class="clickable-person" data-a="seat|governor|${cid}">委任督办+</span>` : '无督办')} · ${T('兵役')}${fmt(c.reserve)}</small></div>
       ${g.length ? g.map(u => `
         <div class="unitrow">
           <span class="mark">${(Rules.UNIT_TIERS[u.tier||2]?.name||'旅')[0]}</span>
           <div class="grow">
             <b>${esc(u.name)}</b> ${(u.heavyLvl||0)>=2 ? badge('外械精锐','ok') : (u.heavyLvl||0)===1 ? badge('配重炮','info') : ''} ${(u.eqRatio??1)<0.85 ? badge(`缺械${Math.round((u.eqRatio||1)*100)}%`,'warn') : ''}
-            <div class="hint">${esc(s.people[u.commander]?.name || '无主官')} · 熟${u.xp}</div>
+            <div class="hint">${u.commander ? `<span class="clickable-person" data-a="person|${esc(u.commander)}">${esc(s.people[u.commander]?.name || '无主官')}</span>` : '无主官'} · 熟${u.xp}</div>
           </div>
           <b>${fmt(u.soldiers)}</b>
         </div>`).join('') : '<p class="hint">此城暂无驻军（空城）</p>'}
@@ -553,40 +561,176 @@ function renderHeaderAndNav() {
   $('nav').innerHTML = TABS.map((t, i) => btn('go|' + i, `${ico(t)}${t}`, page === i ? 'active' : '')).join('');
 }
 
+// --- 人才属性条与名册列表渲染辅助 ---
+function skillPips(p, lg = false) {
+  const entries = Object.entries(p?.slots || {}).sort((a, b) => b[1] - a[1]);
+  if (!entries.length) return '<span class="hint">无专长槽位</span>';
+  return `<div class="skill-pills">${entries.map(([k, v]) => {
+    const val = Number(v) || 0;
+    const pips = [1,2,3,4,5].map(i => `<i class="${i <= val ? 'on' : ''}"></i>`).join('');
+    return `<span class="skill-pill">${T(k)}<span class="pips${val>=5?' hi':''}${lg?' lg':''}">${pips}</span><b>${val}</b></span>`;
+  }).join('')}</div>`;
+}
+
+function getFilteredTalent() {
+  const kw = hrSearch.trim();
+  let list = [];
+  if (hrScope === 'mine') list = V(s.people).filter(p => p.alive && p.faction_id === me);
+  else if (hrScope === 'free') list = Rules.freePeople(s, me);
+  else list = Rules.eligiblePool(s);
+
+  if (kw) {
+    list = list.filter(p =>
+      p.name.includes(kw) || (p.clique || '').includes(kw) || (p.ethos || '').includes(kw) ||
+      siteName(p.origin).includes(kw) || Object.keys(p.slots || {}).some(k => k.includes(kw))
+    );
+  }
+
+  const slotSum = p => Object.values(p.slots || {}).reduce((a, b) => a + (Number(b) || 0), 0);
+  const scoreFn = p => {
+    if (hrSort === 'mil') return (p.slots?.将略||0)*12 + (p.slots?.统帅||0)*6 + Math.max(p.slots?.攻坚||0, p.slots?.固守||0, p.slots?.机动||0)*5;
+    if (hrSort === 'fin') return (p.slots?.财政||0)*10 + (p.slots?.实业||0)*10 + (p.slots?.整编||0)*4;
+    if (hrSort === 'gov') return (p.slots?.内政||0)*10 + (p.slots?.财政||0)*5 + (p.slots?.实业||0)*5 + (p.slots?.整编||0)*4;
+    if (hrSort === 'dip') return (p.slots?.外交||0)*10 + (p.slots?.宣传||0)*10 + (p.slots?.参谋||0)*5;
+    if (hrSort === 'risk') {
+      if (hrScope === 'pool') return Rules.hireProfile(s, me, p.id).prob;
+      const v = Rules.personVolatility(s, me, p);
+      return (v.level === 'danger' ? 1000 : v.level === 'watch' ? 500 : 0) + v.defectProb * 2 + v.subvertProb + (100 - (p.loyalty ?? 60));
+    }
+    return slotSum(p) * 10 + (Rules.roleSuitability(s, me, p).best?.score || 0);
+  };
+  list.sort((a, b) => {
+    if (hrScope === 'pool') {
+      const ca = Rules.hireProfile(s, me, a.id).canHire ? 1 : 0;
+      const cb = Rules.hireProfile(s, me, b.id).canHire ? 1 : 0;
+      if (ca !== cb) return cb - ca;
+    }
+    return scoreFn(b) - scoreFn(a) || a.id.localeCompare(b.id);
+  });
+  return list;
+}
+
+function renderTalentListHtml() {
+  const list = getFilteredTalent();
+  const hiresUsed = game.orders.filter(o => o.kind === 'hire').length;
+  const hLim = Kernel.hireLimit(s, me);
+  const reservedSilver = game.orders.filter(o => o.kind === 'hire').reduce((acc, o) => acc + (Rules.hireProfile(s, me, o.pid)?.cost || 0), 0);
+
+  if (!list.length) return '<div class="panel hint">当前筛选条件下暂无符合人物。</div>';
+  return list.slice(0, 60).map(p => {
+    const em = Rules.ETHOS_META[p.ethos] || { tag: '平稳', tone: '' };
+    const suit = Rules.roleSuitability(s, me, p);
+    const best = suit.best;
+    const isPool = hrScope === 'pool';
+    const curPost = !isPool ? Rules.post(s, me, p.id) : '';
+
+    if (isPool) {
+      const prof = Rules.hireProfile(s, me, p.id);
+      const already = game.orders.some(o => o.kind === 'hire' && o.pid === p.id);
+      const cantQuota = !already && hiresUsed >= hLim;
+      const cantSilver = !already && f.silver < reservedSilver + prof.cost;
+      const disabledReason = !prof.canHire ? prof.blockReason : cantQuota ? `本季延揽名额已满(${hLim}人)` : cantSilver ? `银元不足（需 ${fmt(prof.cost)} 银）` : '';
+      const topFactors = prof.factors.slice().sort((a, b) => Math.abs(b.delta) - Math.abs(a.delta)).slice(0, 4);
+      return `<div class="panel talent-card">
+        <div class="tc-head">
+          ${avatarClick(p, true)}
+          <div class="grow" style="min-width:0">
+            <div class="row wrap" style="gap:4px">
+              <button type="button" class="tc-name" data-a="person|${esc(p.id)}">${esc(p.name)}</button>
+              ${badge(p.kind)}
+              ${badge(esc(p.clique), 'info')}
+              ${badge(esc(p.ethos), em.tone)}
+              <span class="end">${badge('在野名士')}</span>
+            </div>
+            <div class="hint">籍贯${siteName(p.origin)} · 活跃${p.start_year}–${p.end_year}</div>
+          </div>
+        </div>
+        ${skillPips(p)}
+        <div class="hire-meta">
+          <div>${prof.isNewWing ? `入籍归属：<b style="color:#9c2b1e">★将新立【${esc(prof.targetWingName)}】派系</b>` : `入籍归属：<b>归入【${esc(prof.targetWingName)}】</b>（现占${prof.targetWingShare}% · 态度${prof.targetWingMood}）`}</div>
+          ${!prof.canHire
+            ? `<div style="color:#9c2b1e"><b>不可延揽：</b>${esc(prof.blockReason)}</div>`
+            : `<div>礼聘费 <b>${fmt(prof.cost)}</b> 银 · 成率 <b style="color:${prof.prob>=65?'#246134':prof.prob>=45?'#6e4e28':'#9c2b1e'}">${prof.prob}%</b>（拒聘耗礼使费 ${fmt(prof.probeFee)}）</div>
+               <div class="factors">${topFactors.map(x => `<span class="fac-chip ${x.delta>0?'pos':'neg'}">${esc(x.label)}${x.delta>0?'+':''}${x.delta}%</span>`).join('')}</div>`
+          }
+        </div>
+        ${best ? `<div class="tc-rec"><span class="fit-badge ${best.grade}">${esc(best.gradeLabel)}</span><span>最适：<b>${esc(best.label)}</b> · ${esc(best.effectText)}</span></div>` : ''}
+        <div class="tc-foot">
+          ${btn('person|' + p.id, '查看档案', 'xs')}
+          ${already ? badge('已发聘电', 'ok') : btn('hire|' + p.id, prof.canHire ? `延揽 (${fmt(prof.cost)}银·${prof.prob}%)` : '暂拒聘电', 'primary xs', disabledReason ? `disabled title="${esc(disabledReason)}"` : '')}
+        </div>
+      </div>`;
+    }
+
+    const vol = Rules.personVolatility(s, me, p);
+    const wid = Rules.wingOfPerson(f, p);
+    const wing = Rules.wingById(f, wid);
+    const volCls = vol.level === 'danger' ? 'warn' : vol.level === 'watch' ? '' : 'ok';
+    return `<div class="panel talent-card">
+      <div class="tc-head">
+        ${avatarClick(p, true)}
+        <div class="grow" style="min-width:0">
+          <div class="row wrap" style="gap:4px">
+            <button type="button" class="tc-name" data-a="person|${esc(p.id)}">${esc(p.name)}</button>
+            ${badge(p.kind)}
+            ${badge(esc(p.clique), 'info')}
+            ${badge(esc(p.ethos), em.tone)}
+            <span class="end">${curPost ? badge(esc(curPost), 'ok') : badge('待任闲员')}</span>
+          </div>
+          <div class="hint">派系：${esc(wing?.name || p.clique)}${wing ? `(态${wing.mood})` : ''} · 拥戴 <b>${p.loyalty}</b> · ${badge(vol.label, volCls)}</div>
+        </div>
+      </div>
+      ${skillPips(p)}
+      ${best ? `<div class="tc-rec"><span class="fit-badge ${best.grade}">${esc(best.gradeLabel)}</span><span>推荐：<b>${esc(best.label)}</b> · ${esc(best.effectText)}${best.riskWarn ? ` <b class="red">⚠${esc(best.riskWarn)}</b>` : ''}</span></div>` : ''}
+      <div class="tc-foot">
+        <span class="hint">籍贯${siteName(p.origin)} · 观望${vol.passiveProb}%/倒戈${vol.defectProb}%</span>
+        <div class="row" style="gap:5px">
+          ${btn('person|' + p.id, '档案与任免', 'primary xs')}
+          ${btn(`leaderAct|${p.id}|bribe`, '笼络', 'xs')}
+        </div>
+      </div>
+    </div>`;
+  }).join('') + (list.length > 60 ? `<div class="hint" style="text-align:center">已显示前 60 人（共 ${list.length} 人），请输入关键词缩小范围。</div>` : '');
+}
+
 // --- 【政局】页（派系与大佬 / 内阁与法案 / 财政金融） ---
 function renderGovPage() {
   const held = myCities();
   const b = Kernel.budget(s, me, game.orders);
   const wSum = Rules.wingSummary(s, me);
   const wEff = Rules.wingEffects(s, me);
-  const pal = ['#3d658c','#9f3020','#8c6d38','#447a4d','#7c6178'];
+  const pal = ['#3d658c','#9f3020','#8c6d38','#447a4d','#7c6178','#5e7e8f','#8a6345'];
   const offices = Rules.officesFor(s, me);
 
   return `<div class="paper stack">
     <div class="row pagehead"><div class="grow"><h1>政局与派系权柄</h1><p>民气 ${f.nationalism} · 法统 ${f.legitimacy} · 稳定 ${f.stability} · 财团税效 ${Math.round(wEff.taxMult*100)}%</p></div>${btn('undo', '撤回', 'sm', undoStack.length ? '' : 'disabled')}</div>
     <div class="tabs">${['派系与大佬','内阁与法案','财政金融'].map((t, i) => btn('sub|' + i, t, sub === i ? 'active' : '')).join('')}</div>
     ${sub === 0 ? `
-      <div class="panel">
-        <div class="row"><h3>${T('派系权柄')}分布</h3>${wEff.unrestWings.length ? badge(`${wEff.unrestWings.length} 派系危机`, 'warn') : badge('政局尚稳', 'ok')}</div>
+      <div class="panel stack" style="gap:6px">
+        <div class="row"><h3>${T('派系权柄')}（按人物标签每季自动演进）</h3>${wEff.unrestWings.length ? badge(`${wEff.unrestWings.length} 派系危机`, 'warn') : badge('政局尚稳', 'ok')}</div>
         <div class="clique-bar">${wSum.map((w, i) => `<div class="clique-seg" style="width:${Math.max(4, Math.round(w.share*100))}%;background:${pal[i%pal.length]}" title="${esc(w.name)}"></div>`).join('')}</div>
         <div class="chips">${wSum.map((w, i) => `<span class="chip"><i class="dot" style="background:${pal[i%pal.length]};margin-right:4px"></i>${esc(w.name)} ${Math.round(w.share*100)}%</span>`).join('')}</div>
+        <div class="row" style="justify-content:flex-end">${btn('goTalent', '查看全部在籍人才 →', 'primary xs')}</div>
       </div>
       <div class="stack">${wSum.map((w, i) => `
         <div class="wing-card ${w.mood < 35 ? 'crisis' : ''}">
-          <div class="row">
+          <div class="row wrap" style="gap:5px">
             <i class="dot" style="background:${pal[i%pal.length]}"></i>
             <b>${esc(w.name)}</b>
+            ${badge(`${w.headcount}人`, 'info')}
             ${badge(`态度 ${w.mood} · ${w.status}`, w.cls)}
+            ${w.lastDelta ? `<span class="${w.lastDelta>0?'wing-delta-pos':'wing-delta-neg'}">本季${w.lastDelta>0?'+':''}${w.lastDelta}</span>` : ''}
             <span class="hint end">权柄 ${Math.round(w.share*100)}%</span>
           </div>
-          <div class="hint">诉求：${esc(w.demand)}</div>
+          <div class="hint">标签：${(w.cliques||[]).map(c=>esc(c)).join(' · ')} ｜ 均忠 ${w.avgLoyalty} ｜ 诉求：${esc(w.demand)}</div>
+          ${w.deltaNote ? `<div class="hint" style="color:#5c4a2e">上季动因：${esc(w.deltaNote)}</div>` : ''}
           <div class="eq-bar"><i class="${w.mood < 40 ? 'low' : ''}" style="width:${w.mood}%"></i></div>
           <div class="stack" style="gap:5px;margin-top:3px">${w.leaders.map(p => `
             <div class="row" style="gap:7px">
-              ${avatar(p, true)}
+              ${avatarClick(p, true)}
               <div class="grow" style="min-width:0">
-                <b>${esc(p.name)}</b> ${badge(`拥戴${p.loyalty}`, p.loyalty<35?'warn':'')}
-                <div class="hint">${esc(Rules.post(s, me, p.id) || '待任幕僚')}</div>
+                <span class="clickable-person" data-a="person|${esc(p.id)}"><b>${esc(p.name)}</b></span> ${badge(esc(p.ethos), (Rules.ETHOS_META[p.ethos]||{}).tone||'')} ${badge(`拥戴${p.loyalty}`, p.loyalty<35?'warn':'')}
+                <div class="hint">${esc(p.clique)} · ${esc(Rules.post(s, me, p.id) || '待任幕僚')}</div>
               </div>
               ${btn(`leaderAct|${p.id}|bribe`, '笼络', 'xs')}
               ${p.id !== 'H001' ? btn(`leaderAct|${p.id}|purge`, '清洗', 'xs') : ''}
@@ -602,9 +746,10 @@ function renderGovPage() {
           return `<div class="entry">
             <div class="row"><b>${esc(cfg.label)}</b><span class="hint end">当前：${esc(cur)}</span></div>
             <div class="stack" style="gap:5px;margin-top:5px">${Object.entries(cfg.options).map(([nm, opt]) => {
-              const deltas = Object.entries(opt.cliqueDelta || {}).filter(([,v]) => v !== 0).map(([wid, v]) => {
-                const wName = f.wings?.find(x => x.id === wid)?.name || wid;
-                return `<span class="${v>0?'delta-pos':'delta-neg'}">${esc(wName.slice(0,2))}${v>0?'+':''}${v}</span>`;
+              const seen = new Set();
+              const deltas = Object.entries(opt.cliqueDelta || {}).filter(([,v]) => v !== 0).flatMap(([wid, v]) => {
+                const matches = (f.wings || []).filter(x => x.id === wid || x.cat === wid);
+                return matches.filter(x => !seen.has(x.id) && seen.add(x.id)).map(x => `<span class="${v>0?'delta-pos':'delta-neg'}">${esc(x.name.slice(0,2))}${v>0?'+':''}${v}</span>`);
               }).join(' ');
               return `<button type="button" class="card-btn col" data-a="setPolicy|${cat}|${nm}" ${nm===cur?'disabled':''} style="${nm===cur?'border:1.8px solid #163632;background:#e8f3ea':''}">
                 <div class="row"><b>${esc(nm)}</b>${nm===cur?badge('现行','ok'):''}</div>
@@ -619,10 +764,25 @@ function renderGovPage() {
         <h3>中枢内阁任免</h3>
         <div class="grid2">${offices.map(role => {
           const p = s.people[f.offices?.[role]];
+          const fit = p ? Rules.scoreForRole(s, me, p, 'office', role) : null;
           return `<button type="button" class="card-btn col" data-a="seat|office|${role}">
-            <div class="hint">${esc(role)}</div>
+            <div class="row"><span class="hint">${esc(role)}</span>${fit ? `<span class="fit-badge ${fit.grade} end">${esc(fit.grade)}</span>` : ''}</div>
             <b>${esc(p?.name || '空缺')}</b>
-            ${p ? `<div class="hint">${esc(p.clique)} · 拥戴${p.loyalty}</div>` : ''}
+            ${p ? `<div class="hint">${esc(p.clique)} · ${esc(fit.effectText)}</div>` : '<div class="hint">点击择优委任</div>'}
+          </button>`;
+        }).join('')}</div>
+      </div>
+      <div class="panel stack">
+        <h3>各地督办任免（契合城池标签享双倍实收）</h3>
+        <div class="grid2 gov-grid">${held.map(cid => {
+          const meta = DB.sites[cid] || {};
+          const p = s.people[f.governors?.[cid]];
+          const fit = p ? Rules.scoreForRole(s, me, p, 'governor', cid) : null;
+          return `<button type="button" class="card-btn col" data-a="seat|governor|${cid}">
+            <div class="row"><span class="hint"><b>${esc(meta.name || cid)}</b></span>${fit ? `<span class="fit-badge ${fit.grade} end">${esc(fit.grade)}</span>` : ''}</div>
+            <div class="hint" style="font-size:10.5px">${(meta.tags||[]).slice(0,2).map(t=>esc(t)).join('·') || '一般防区'}</div>
+            <b>${esc(p?.name || '空缺')}</b>
+            ${fit ? `<div class="hint" style="font-size:10.5px">${esc(fit.effectText)}</div>` : '<div class="hint">点击委任督办</div>'}
           </button>`;
         }).join('')}</div>
       </div>
@@ -651,7 +811,7 @@ function renderGovPage() {
   </div>`;
 }
 
-// --- 【军工整军】页（军械与部队 / 国家工程 / 名册延揽） ---
+// --- 【军工整军】页（军械与部队 / 国家工程 / 人才名册） ---
 function renderMilPage() {
   const b = Kernel.budget(s, me);
   let us = unitsAt(null, me);
@@ -661,12 +821,15 @@ function renderMilPage() {
   else if (unitFilter === 'low') us = us.filter(u => (u.eqRatio ?? 1) < 0.9);
   if (!us.find(u => u.id === unitPick)) unitPick = us[0]?.id || '';
   const allMine = V(s.people).filter(p => p.alive && p.faction_id === me);
+  const freeMine = Rules.freePeople(s, me);
   const pool = Rules.eligiblePool(s);
   const disc = Rules.hasProject(s, me, 'P_DIPLO') ? 0.75 : 1.0;
+  const hiresUsed = game.orders.filter(o => o.kind === 'hire').length;
+  const hLim = Kernel.hireLimit(s, me);
 
   return `<div class="paper stack">
     <div class="row pagehead"><div class="grow"><h1>军工整军与国家工程</h1><p>编制 ${totalU}/${maxU} 部 · 总兵力 ${fmt(sumSoldiers(unitsAt(null, me)))}</p></div>${btn('raise|' + (f.capital || ''), '编练新军', 'primary sm', totalU>=maxU?'disabled':'')}</div>
-    <div class="tabs">${['军械与部队','国家工程','名册延揽'].map((t, i) => btn('sub|' + i, t, sub === i ? 'active' : '')).join('')}</div>
+    <div class="tabs">${['军械与部队','国家工程','人才名册'].map((t, i) => btn('sub|' + i, t, sub === i ? 'active' : '')).join('')}</div>
     ${sub === 0 ? `
       <div class="stock-grid">
         <div class="stock-box">
@@ -690,10 +853,10 @@ function renderMilPage() {
         const used = orderUsed(u.id);
         return `<div class="panel stack" style="gap:6px">
           <div class="row" style="align-items:flex-start;gap:9px">
-            ${avatar(cmdP)}
+            ${avatarClick(cmdP)}
             <div class="grow" style="min-width:0">
               <div class="row wrap"><b>${esc(u.name)}</b>${badge(ti.name,'info')}${hl>=2?badge(u.doctrineGear||'外械精锐','ok'):hl===1?badge('山野重炮','info'):badge('无重炮')}${used?badge('已划箭','warn'):''}</div>
-              <div class="hint">${siteName(u.location)} · 主官：<b>${esc(cmdP?.name||'空缺')}</b>${cmdP?`(忠${cmdP.loyalty}${cmdP.loyalty<35?'⚠':''})`:''} · 熟${u.xp}</div>
+              <div class="hint">${siteName(u.location)} · 主官：${cmdP ? `<span class="clickable-person" data-a="person|${esc(cmdP.id)}"><b>${esc(cmdP.name)}</b></span>(忠${cmdP.loyalty}${cmdP.loyalty<38?'⚠':''})` : '<b>空缺</b>'} · 熟${u.xp}</div>
               <div class="row" style="margin-top:3px"><small class="hint">${fmt(u.soldiers)}/${fmt(u.capacity)} · 齐装${eqP}%</small></div>
               <div class="eq-bar"><i class="${eqP<80?'low':''}" style="width:${eqP}%"></i></div>
             </div>
@@ -734,16 +897,25 @@ function renderMilPage() {
           }).join('')}
         </div>`).join('')}
     ` : `
-      <div class="panel row"><div class="grow hint">本方在籍 ${allMine.length} 人 · 在野 ${pool.length} 人</div>${btn('commission', '军校拔擢军官', 'primary sm')}</div>
-      <div class="stack">${pool.slice(0, 35).map(p => `
-        <div class="panel row" style="gap:9px">
-          ${avatar(p, true)}
-          <div class="grow">
-            <b>${esc(p.name)}</b> ${badge(esc(p.clique))} ${badge(esc(p.ethos))}
-            <div class="hint">${Object.entries(p.slots).map(([k,v])=>k+v).join(' ')} · 籍贯${siteName(p.origin)}</div>
-          </div>
-          ${game.orders.some(o=>o.kind==='hire'&&o.pid===p.id) ? badge('已发聘电','ok') : btn('hire|' + p.id, '延揽', 'primary xs')}
-        </div>`).join('') || '<p class="hint">暂无在野名士</p>'}</div>
+      <div class="panel stack" style="gap:7px">
+        <div class="wrap" style="gap:5px">
+          ${btn('hrScope|mine', `本方在籍 (${allMine.length})`, hrScope==='mine'?'primary xs':'xs')}
+          ${btn('hrScope|free', `待任闲员 (${freeMine.length})`, hrScope==='free'?'primary xs':'xs')}
+          ${btn('hrScope|pool', `在野名士 (${pool.length})`, hrScope==='pool'?'primary xs':'xs')}
+          ${btn('toggleRnd', showRndHelp?'收起说明':'? 随机与延揽说明', 'xs end')}
+        </div>
+        ${hrScope==='pool' ? `<div class="row"><span class="hint">本季延揽名额：<b>${hiresUsed}/${hLim}</b> 人 · 已取消随机将领，请礼聘实名历史名士</span></div>` : ''}
+        ${showRndHelp ? `<div class="rnd-note">
+          <div>① <b>属性决定稳定收益：</b>12 项槽位（1–5 级）直接换算战力、税收、外交与督办加成。</div>
+          <div>② <b>随机性来自风骨与拥戴：</b>民族气节/实利军阀/妥协摇摆 + 当前拥戴度，决定战场观望、临阵倒戈与策反概率。</div>
+          <div>③ <b>延揽与派系联动：</b>延揽须付银元礼聘费且受法统/民气/宣传/籍贯/派系态度影响，入籍即归入或新立对应派系；势力内派系每季按在籍人物标签自动演进！</div>
+        </div>` : ''}
+        <input id="hrSearch" class="search" placeholder="搜索姓名 / 派系标签 / 籍贯 / 技能" value="${esc(hrSearch)}">
+        <div class="wrap" style="gap:4px">
+          ${[['all','综合实力'],['mil','最适带兵'],['fin','最适财实'],['gov','最适督办'],['dip','最适外宣'],['risk',hrScope==='pool'?'高成率优先':'高危排查']].map(([k, lb]) => btn('hrSort|' + k, lb, hrSort===k?'primary xs':'xs')).join('')}
+        </div>
+      </div>
+      <div id="hrList" class="stack">${renderTalentListHtml()}</div>
     `}
   </div>`;
 }
@@ -842,9 +1014,9 @@ function openBattlesModal() {
       return `<div class="battle-card ${myWin ? 'win' : ''}">
         <div class="bc-hd"><b>${esc(b.cityName)}之役</b>${badge(myWin ? (b.capture ? '破城大捷' : '坚守克敌') : '战局受挫', myWin ? 'ok' : 'warn')}</div>
         <div class="bc-vs">
-          <div class="bc-side">${avatar(aP, true)}<div><b>${esc(b.atkName)}</b><div class="hint">${esc(b.atkCmd)} · ${fmt(b.atkSoldiers)}人<br><span class="red">损${fmt(b.atkLoss)}</span></div></div></div>
+          <div class="bc-side">${avatarClick(aP, true)}<div><b>${esc(b.atkName)}</b><div class="hint">${aP ? `<span class="clickable-person" data-a="person|${esc(aP.id)}">${esc(b.atkCmd)}</span>` : esc(b.atkCmd)} · ${fmt(b.atkSoldiers)}人<br><span class="red">损${fmt(b.atkLoss)}</span></div></div></div>
           <div class="fc-vs">VS</div>
-          <div class="bc-side right">${avatar(dP, true)}<div><b>${esc(b.defName)}</b><div class="hint">${esc(b.defCmd)} · ${fmt(b.defSoldiers)}人<br><span class="red">损${fmt(b.defLoss)}</span></div></div></div>
+          <div class="bc-side right">${avatarClick(dP, true)}<div><b>${esc(b.defName)}</b><div class="hint">${dP ? `<span class="clickable-person" data-a="person|${esc(dP.id)}">${esc(b.defCmd)}</span>` : esc(b.defCmd)} · ${fmt(b.defSoldiers)}人<br><span class="red">损${fmt(b.defLoss)}</span></div></div></div>
         </div>
         <div class="chips" style="margin-bottom:5px">${(b.tags || []).map(t => badge(t, myWin ? 'ok' : 'warn')).join('')}</div>
         <div class="bc-txt">${esc(b.narrative)}</div>
@@ -888,11 +1060,130 @@ function describeOrder(o) {
 function openHandbookModal(chIdx = hbChapter) {
   hbChapter = chIdx;
   const ch = Glossary.HANDBOOK[chIdx] || Glossary.HANDBOOK[0];
-  modal('民国沙盘 v2.0 · 玩法手册', `
-    <div class="tabs">${Glossary.HANDBOOK.map((x, i) => btn('hb|' + i, ['核心闭环','派系大佬','军工工程','划箭作战'][i], i === chIdx ? 'active' : '')).join('')}</div>
+  modal(`民国沙盘 v${APP_VERSION} · 玩法手册`, `
+    <div class="tabs">${Glossary.HANDBOOK.map((x, i) => btn('hb|' + i, ['核心闭环','派系人才','军工工程','划箭作战'][i], i === chIdx ? 'active' : '')).join('')}</div>
     <div class="panel hb-sec"><h3>${esc(ch.title)}</h3>${ch.body}</div>
-    <div class="panel"><div class="hint">点击词条查释义：</div><div class="chips">${['常规军械','重炮/外械','国家工程','派系权柄','齐装率','划箭出兵','消极观战'].map(k => `<span class="chip">${T(k)}</span>`).join('')}</div></div>
+    <div class="panel"><div class="hint">点击词条查释义：</div><div class="chips">${['常规军械','重炮/外械','派系权柄','延揽','民族气节','实利军阀','妥协摇摆','划箭出兵'].map(k => `<span class="chip">${T(k)}</span>`).join('')}</div></div>
     <div class="actions">${btn('close', '返回沙盘', 'primary')}</div>`);
+}
+
+function openPersonModal(pid) {
+  const p = s.people[pid];
+  if (!p) return toast('未找到此人档案');
+  const isMine = p.alive && p.faction_id === me;
+  const isPool = p.alive && !p.faction_id;
+  const ownerFac = p.faction_id ? s.factions[p.faction_id] : null;
+  const em = Rules.ETHOS_META[p.ethos] || { tag: '平稳', tone: '', summary: '常规历史人物。' };
+  const curPost = p.faction_id ? Rules.post(s, p.faction_id, p.id) : '';
+  const wing = isMine ? Rules.wingById(f, Rules.wingOfPerson(f, p)) : null;
+  const vol = p.faction_id ? Rules.personVolatility(s, p.faction_id, p) : Rules.personVolatility(s, me, p);
+  const hireProf = isPool ? Rules.hireProfile(s, me, p.id) : null;
+  const suit = Rules.roleSuitability(s, me, p);
+  const skillEntries = Object.entries(p.slots || {}).sort((a, b) => b[1] - a[1]);
+  const hiresUsed = game.orders.filter(o => o.kind === 'hire').length;
+  const hLim = Kernel.hireLimit(s, me);
+  const alreadyHired = game.orders.some(o => o.kind === 'hire' && o.pid === p.id);
+
+  modal(`人物档案 · ${p.name}`, `
+    <div class="stack" style="gap:9px">
+      <div class="panel row" style="align-items:flex-start;gap:11px">
+        ${avatar(p, false)}
+        <div class="grow stack" style="gap:4px;min-width:0">
+          <div class="row wrap" style="gap:4px">
+            <b style="font-size:17px">${esc(p.name)}</b>
+            ${badge(p.kind)}
+            ${badge(esc(p.clique), 'info')}
+            ${badge(`${esc(p.ethos)}`, em.tone)}
+          </div>
+          <div class="hint">
+            所属：<b>${ownerFac ? esc(ownerFac.name) : '在野名士'}</b>
+            ${wing ? ` · 派系：<b>${esc(wing.name)}</b>(态度${wing.mood})` : ''}
+            ${hireProf ? ` · 入籍将${hireProf.isNewWing ? '新立' : '归入'}<b>【${esc(hireProf.targetWingName)}】</b>` : ''}
+          </div>
+          <div class="hint">籍贯：${siteName(p.origin)} · 活跃：${p.start_year}–${p.end_year}年 · 现任：<b>${esc(curPost || (isPool ? '在野' : '待任闲员'))}</b></div>
+          ${p.faction_id ? `
+            <div class="row" style="gap:6px"><small class="hint">${T('拥戴度')} ${p.loyalty}/100</small></div>
+            <div class="eq-bar"><i class="${p.loyalty<38?'low':''}" style="width:${p.loyalty}%"></i></div>` : ''}
+        </div>
+      </div>
+
+      <div class="panel stack" style="gap:4px">
+        <h3>能力属性详览（决定确定性数值收益）</h3>
+        ${skillEntries.length ? skillEntries.map(([k, v]) => {
+          const val = Number(v) || 0;
+          const pips = [1,2,3,4,5].map(i => `<i class="${i <= val ? 'on' : ''}"></i>`).join('');
+          return `<div class="skill-detail-row">
+            <b>${T(k)}</b>
+            <span class="pips${val>=5?' hi':''}">${pips}</span>
+            <b>${val}/5</b>
+            <span class="eff">${esc(Rules.SLOT_META[k]?.eff || '')}</span>
+          </div>`;
+        }).join('') : '<p class="hint">无特殊属性槽位。</p>'}
+      </div>
+
+      <div class="panel stack" style="gap:5px">
+        <div class="row"><h3>随机性与忠奸评估</h3>${badge(isPool ? '在野礼聘' : vol.label, isPool ? 'info' : vol.level==='danger'?'warn':vol.level==='watch'?'':'ok')}</div>
+        <div class="hint">${esc(em.summary)}</div>
+        ${isPool && hireProf ? `
+          <div class="vol-box">
+            <div class="${hireProf.canHire && hireProf.prob>=60?'ok':hireProf.prob<40?'warn':''}"><small>延揽成率</small><b>${hireProf.canHire ? hireProf.prob+'%' : '拒聘'}</b></div>
+            <div><small>礼聘银元</small><b>${fmt(hireProf.cost)}</b></div>
+            <div><small>拒聘礼使费</small><b>${fmt(hireProf.probeFee)}</b></div>
+          </div>
+          ${!hireProf.canHire
+            ? `<div class="warn-strip">${esc(hireProf.blockReason)}</div>`
+            : `<div class="hire-meta"><div class="factors">${hireProf.factors.map(x => `<span class="fac-chip ${x.delta>0?'pos':'neg'}">${esc(x.label)}${x.delta>0?'+':''}${x.delta}%</span>`).join('')}</div></div>`}
+          <div class="actions">
+            ${alreadyHired ? badge('本季已发出聘电', 'ok') : btn('hire|' + p.id, hireProf.canHire ? `发出聘电 (${fmt(hireProf.cost)}银·${hireProf.prob}%)` : '不可延揽', 'primary sm', (!hireProf.canHire || hiresUsed >= hLim || f.silver < hireProf.cost) ? 'disabled' : '')}
+          </div>
+        ` : `
+          <div class="vol-box">
+            <div class="${vol.passiveProb>=30?'warn':'ok'}"><small>观望风险</small><b>${vol.passiveProb}%</b></div>
+            <div class="${vol.defectProb>0?'warn':'ok'}"><small>临阵倒戈</small><b>${vol.defectProb}%</b></div>
+            <div class="${vol.subvertProb>=35?'warn':'ok'}"><small>敌方策反</small><b>${vol.subvertProb}%</b></div>
+          </div>
+          <div class="hint">${esc(vol.tip)}</div>
+          ${isMine ? `<div class="actions">
+            ${btn(`leaderActP|${p.id}|bribe`, '拨饷笼络(1000银)', 'primary sm')}
+            ${p.id !== 'H001' ? btn(`leaderActP|${p.id}|purge`, '免职清洗', 'sm') : ''}
+          </div>` : ''}
+        `}
+      </div>
+
+      <div class="panel stack" style="gap:4px">
+        <h3>全岗位适配矩阵（按本方实况评分）</h3>
+        ${suit.all.map(r => {
+          const isCur = (r.type === 'office' && f.offices?.[r.key] === p.id) || (r.type === 'governor' && f.governors?.[r.key] === p.id);
+          return `<div class="fit-row">
+            <span class="fit-badge ${r.grade}">${esc(r.gradeLabel)}</span>
+            <div class="grow" style="min-width:0">
+              <b>${esc(r.label)}</b> <span class="hint">(${r.score}分)</span>
+              <div class="hint">${esc(r.effectText)}${r.riskWarn ? ` · <b class="red">⚠${esc(r.riskWarn)}</b>` : ''}</div>
+            </div>
+            ${isMine ? (
+              isCur ? badge('现任', 'ok')
+              : r.type === 'commander' ? btn('pickUnitFor|' + p.id, '派任带兵', 'xs primary')
+              : btn(`setPostDirect|${r.type}|${r.key}|${p.id}`, curPost ? '调任' : '委任', 'xs primary')
+            ) : ''}
+          </div>`;
+        }).join('')}
+      </div>
+    </div>`);
+}
+
+function openPickUnitModal(pid) {
+  const p = s.people[pid];
+  if (!p) return;
+  const us = unitsAt(null, me);
+  modal(`派任【${p.name}】执掌部队`, `
+    <div class="stack">
+      <div class="hint">将略 ${p.slots?.将略||0} · ${esc(p.clique)} · 拥戴 ${p.loyalty}。选择目标部队直接更换主官：</div>
+      ${us.map(u => {
+        const curCmd = s.people[u.commander];
+        return btn(`assignUnitCmd|${u.id}|${pid}`, `<div class="grow" style="text-align:left"><b>${esc(u.name)}</b> <span class="hint">(${siteName(u.location)} · ${fmt(u.soldiers)}人)</span><div class="hint">原主官：${esc(curCmd?.name || '空缺')}</div></div>${u.commander===pid?badge('现任','ok'):badge('换任','info')}`, 'unitrow');
+      }).join('') || '<p class="hint">暂无在役部队。</p>'}
+      <div class="actions">${btn('person|' + pid, '返回档案', 'sm')}</div>
+    </div>`);
 }
 
 function openMenuModal() {
@@ -962,6 +1253,14 @@ function downloadJson(obj, filename) {
 }
 
 // --- 统一事件委托 ---
+document.addEventListener('input', e => {
+  if (e.target.id === 'hrSearch') {
+    hrSearch = e.target.value || '';
+    const box = $('hrList');
+    if (box) box.innerHTML = renderTalentListHtml();
+  }
+});
+
 document.addEventListener('change', e => {
   if (e.target.dataset?.dunit && deployDraft) {
     const id = e.target.dataset.dunit;
@@ -991,6 +1290,12 @@ document.addEventListener('click', e => {
   }
   if (act === 'go') { page = +a1; sub = 0; aimFrom = null; deployDraft = null; renderAll(); if (page === 0) centerMap(false); return; }
   if (act === 'sub') { sub = +a1; return renderAll(); }
+  if (act === 'goTalent') { page = 2; sub = 2; hrScope = 'mine'; aimFrom = null; deployDraft = null; return renderAll(); }
+  if (act === 'hrScope') { hrScope = a1; return renderAll(); }
+  if (act === 'hrSort') { hrSort = a1; return renderAll(); }
+  if (act === 'toggleRnd') { showRndHelp = !showRndHelp; return renderAll(); }
+  if (act === 'person') return openPersonModal(a1);
+  if (act === 'pickUnitFor') return openPickUnitModal(a1);
   if (act === 'uFilt') { unitFilter = a1; return renderAll(); }
   if (act === 'toggleStage') { stageOpen = !stageOpen; return paintMap(); }
   if (act === 'handbook') return openHandbookModal(hbChapter);
@@ -1062,10 +1367,12 @@ document.addEventListener('click', e => {
   }
 
   // 政局操作
-  if (act === 'leaderAct') {
+  if (act === 'leaderAct' || act === 'leaderActP') {
     checkpoint(); const msg = Rules.leaderAction(s, me, a1, a2);
     if (!msg.includes('已') && !msg.includes('拨饷')) { undoStack.pop(); return toast(msg); }
-    game.edits.push(msg); saveLocal(); renderAll(); return toast(msg, 3200);
+    game.edits.push(msg); saveLocal(); renderAll();
+    if (act === 'leaderActP') openPersonModal(a1);
+    return toast(msg, 3200);
   }
   if (act === 'setPolicy') {
     checkpoint(); const err = Rules.setPolicy(s, me, a1, a2);
@@ -1077,12 +1384,41 @@ document.addEventListener('click', e => {
   if (act === 'issueBond') { checkpoint(); const m = Rules.issueBond(s, me); if (m && !m.startsWith('因')) { undoStack.pop(); return toast(m); } game.edits.push('发行公债'); saveLocal(); renderAll(); return toast(m || '已发行公债 +5,000 银元'); }
   if (act === 'repayBond') { checkpoint(); const err = Rules.repayBond(s, me); if (err) { undoStack.pop(); return toast(err); } game.edits.push('偿还公债'); saveLocal(); renderAll(); return toast('已偿债平准，通胀-9%'); }
   if (act === 'seat') {
-    const taken = new Set(a1 === 'commander' ? [] : []);
-    const cands = V(s.people).filter(p => p.alive && p.faction_id === me && !Rules.post(s, me, p.id) && (a1 !== 'commander' || (p.slots?.将略||0)>=1));
-    modal(`委任 · ${a1==='commander'?'部队主官':a2}`, `<div class="stack">${cands.slice(0, 45).map(p => btn(`setPost|${a1}|${a2}|${p.id}`, `${avatar(p, true)}<div class="grow"><b>${esc(p.name)}</b><div class="hint">${esc(p.clique)} · 忠${p.loyalty}</div></div>${badge(p.kind)}`, 'unitrow')).join('') || '<p class="hint">暂无待任人员</p>'}${a1!=='commander'?btn(`setPost|${a1}|${a2}|`, '免职留空', 'sm'):''}</div>`);
+    const ranked = Rules.rankCandidatesFor(s, me, a1, a2, false);
+    const title = a1 === 'commander' ? '部队主官' : a1 === 'governor' ? `${siteName(a2)}督办` : a2;
+    modal(`择优委任 · ${title}`, `<div class="stack">
+      <div class="hint">已按本岗位适配度降序排列，兼顾风险提示：</div>
+      ${ranked.slice(0, 45).map(({ p, fit }) => btn(`setPost|${a1}|${a2}|${p.id}`, `${avatar(p, true)}<div class="grow" style="text-align:left;min-width:0"><div class="row wrap" style="gap:4px"><b>${esc(p.name)}</b><span class="fit-badge ${fit.grade}">${esc(fit.gradeLabel)} ${fit.score}分</span></div><div class="hint">${esc(p.clique)} · 忠${p.loyalty} · ${esc(fit.effectText)}</div>${fit.riskWarn?`<div class="hint red">⚠ ${esc(fit.riskWarn)}</div>`:''}</div>`, 'unitrow')).join('') || '<p class="hint">暂无待任适配人员</p>'}
+      ${a1!=='commander'?btn(`setPost|${a1}|${a2}|`, '免职留空', 'sm'):''}
+    </div>`);
     return;
   }
   if (act === 'setPost') { checkpoint(); const err = Rules.setPost(s, me, a1, a2, a3 || null); if (err) { undoStack.pop(); return toast(err); } saveLocal(); closeModal(); renderAll(); return toast('委任已更新'); }
+  if (act === 'setPostDirect') {
+    checkpoint();
+    const pid = a3;
+    const isCmd = V(s.units).some(u => u.faction_id === me && u.commander === pid);
+    if (isCmd) { undoStack.pop(); return toast('该将领正担任部队主官，请先在部队卡【换将】后再调任文职'); }
+    // 自动卸除原非主官职务以实现流畅调任
+    for (const k of K(f.offices)) if (f.offices[k] === pid) f.offices[k] = null;
+    for (const k of K(f.governors)) if (f.governors[k] === pid) f.governors[k] = null;
+    for (const u of V(s.units)) if (u.faction_id === me && u.deputy === pid) u.deputy = null;
+    const err = Rules.setPost(s, me, a1, a2, pid);
+    if (err) { undoStack.pop(); return toast(err); }
+    saveLocal(); renderAll(); openPersonModal(pid); return toast('已更新任免！');
+  }
+  if (act === 'assignUnitCmd') {
+    const uid = a1, pid = a2;
+    const isCmd = V(s.units).some(u => u.faction_id === me && u.commander === pid && u.id !== uid);
+    if (isCmd) return toast('该将领已任其他部队主官，请先从原部【换将】');
+    checkpoint();
+    for (const k of K(f.offices)) if (f.offices[k] === pid) f.offices[k] = null;
+    for (const k of K(f.governors)) if (f.governors[k] === pid) f.governors[k] = null;
+    for (const u of V(s.units)) if (u.faction_id === me && u.deputy === pid) u.deputy = null;
+    const err = Rules.setPost(s, me, 'commander', uid, pid);
+    if (err) { undoStack.pop(); return toast(err); }
+    saveLocal(); closeModal(); renderAll(); return toast(`已委任【${s.people[pid]?.name}】执掌【${s.units[uid]?.name}】！`);
+  }
 
   // 军工整军操作
   if (act === 'buyArms') { checkpoint(); const err = Rules.buyArms(s, me, a1); if (err) { undoStack.pop(); return toast(err); } game.edits.push(a1==='arms'?'急购常规军械+30':'采购重炮外械+12'); saveLocal(); renderAll(); return toast(a1==='arms'?'已急购常规军械 +30 套':'已采购重炮/外械 +12 套'); }
@@ -1092,16 +1428,24 @@ document.addEventListener('click', e => {
   if (act === 'equipHeavy') { checkpoint(); const err = Rules.equipHeavy(s, me, a1, +a2); if (err) { undoStack.pop(); return toast(err); } saveLocal(); renderAll(); return toast(+a2>=2?'已换装外械精锐！':'已配属山野重炮！'); }
   if (act === 'upgrade') { checkpoint(); const err = Rules.upgradeUnit(s, me, a1); if (err) { undoStack.pop(); return toast(err); } saveLocal(); renderAll(); return toast('编制已晋升！'); }
   if (act === 'train') { const o = { kind:'train', units:[a1] }; const err = Kernel.validate(s, me, o, game.orders); if (err) return toast(err); checkpoint(); game.orders.push(o); saveLocal(); renderAll(); return toast('已列入整训'); }
-  if (act === 'commission') { checkpoint(); const r = Rules.commissionOfficer(s, me); if (!r.startsWith('G')) { undoStack.pop(); return toast(r); } saveLocal(); renderAll(); return toast(`军校拔擢【${s.people[r].name}】入籍`); }
-  if (act === 'hire') { const o = { kind:'hire', pid:a1 }; const err = Kernel.validate(s, me, o, game.orders); if (err) return toast(err); checkpoint(); game.orders.push(o); saveLocal(); renderAll(); return toast(`已发聘电予${s.people[a1].name}`); }
+  if (act === 'hire') {
+    const o = { kind:'hire', pid:a1 };
+    const err = Kernel.validate(s, me, o, game.orders);
+    if (err) return toast(err);
+    const prof = Rules.hireProfile(s, me, a1);
+    checkpoint(); game.orders.push(o); saveLocal(); renderAll();
+    if (!$('veil').hidden && $('heading').textContent.startsWith('人物档案')) openPersonModal(a1);
+    return toast(`已发聘电予${s.people[a1].name}（礼聘${fmt(prof.cost)}银·成率${prof.prob}%）`, 3000);
+  }
   if (act === 'raise') {
     const cid = a1 || f.capital || myCities()[0];
-    const free = Rules.freePeople(s, me).filter(p => (p.slots?.将略||0)>=1);
+    const ranked = Rules.rankCandidatesFor(s, me, 'commander', '', false);
+    const acad = DB.sites[cid]?.tags?.includes('军校');
     modal(`编练新军 · ${siteName(cid)}`, `<div class="stack">
-      <div class="hint">需银元 1,800 · 兵役 4,000 · 常规军械 40 套（当前库存 ${f.arms||0}，不足则缺械成军）。</div>
+      <div class="hint">需银元 1,800 · 兵役 4,000 · 常规军械 40 套（库存 ${f.arms||0}）${acad?' · 军校驻地初始熟练+6':''}。</div>
       <input id="rName" value="${siteName(cid)}新编旅" maxlength="14">
-      <select id="rCmd">${free.map(p => optHtml(p.id, `${p.name}（将略${p.slots?.将略||0}·忠${p.loyalty}）`)).join('')}</select>
-      <div class="actions">${btn('raiseOK|' + cid, '即刻成军', 'primary', free.length?'':'disabled')}</div>
+      <select id="rCmd">${ranked.map(({ p, fit }) => optHtml(p.id, `${p.name} [${fit.gradeLabel}·将略${p.slots?.将略||0}·${p.clique}·忠${p.loyalty}${fit.riskWarn?' ⚠'+fit.riskWarn:''}]`)).join('')}</select>
+      <div class="actions">${btn('raiseOK|' + cid, '即刻成军', 'primary', ranked.length?'':'disabled')}</div>
     </div>`);
     return;
   }
@@ -1148,7 +1492,7 @@ document.addEventListener('click', e => {
     return;
   }
   if (act === 'pasteSaveOK') {
-    try { const m = migrateSave(JSON.parse($('pBox').value)); if (!m) return toast('存档版本不兼容 v2.0'); setGame(m); closeModal(); renderAll(); z=0.95; centerMap(false); return toast('已恢复'); }
+    try { const m = migrateSave(JSON.parse($('pBox').value)); if (!m) return toast('存档版本不兼容 v2.0/v2.1'); setGame(m); closeModal(); renderAll(); z=0.95; centerMap(false); return toast('已恢复'); }
     catch { return toast('格式有误'); }
   }
 });
@@ -1157,7 +1501,7 @@ $('upload').onchange = e => {
   const file = e.target.files?.[0]; if (!file) return;
   const r = new FileReader();
   r.onload = () => {
-    try { const m = migrateSave(JSON.parse(r.result)); if (!m) return toast('存档不兼容 v2.0'); setGame(m); closeModal(); renderAll(); z=0.95; centerMap(false); toast('云存档已导入'); }
+    try { const m = migrateSave(JSON.parse(r.result)); if (!m) return toast('存档不兼容 v2.0/v2.1'); setGame(m); closeModal(); renderAll(); z=0.95; centerMap(false); toast('云存档已导入'); }
     catch { toast('文件无效'); }
   };
   r.readAsText(file); e.target.value = '';
