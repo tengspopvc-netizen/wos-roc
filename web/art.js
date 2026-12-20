@@ -463,6 +463,39 @@ function term(key, label = '') {
   return `<span role="button" tabindex="0" class="term" data-term="${key}">${show}</span>`;
 }
 
+// --- 《申报》历史事件配图（纯 UI 挂钩，不改 app.js / stories.js）---
+// 素材：web/img/e/<事件id>.webp（640×360）；下行索引由 tools/index_events.py 自动改写，避免 404。
+// EVENT_IMG_INDEX_START
+const EVENT_IMG = new Set(['D_ARMS_SHIP','D_CADETS','D_MERCHANT','D_STRIKE','E1925_0','E1925_1','E1926_1','E1931_0','E1937_0','E1945_0','KMT_00','KMT_01','KMT_02','KMT_03','KMT_04','KMT_05','KMT_06','KMT_07','KMT_08','KMT_09','KMT_10','KMT_11','KMT_12','KMT_13','KMT_14','KMT_15','KMT_16','KMT_17','KMT_18','KMT_19','KMT_20','KMT_21','KMT_22']);
+// EVENT_IMG_INDEX_END
+function eventImgFor(title) {
+  const S = globalThis.Stories;
+  if (!S || !title) return '';
+  for (const k of ['KMT_EVENTS', 'ERA_EVENTS', 'DYNAMIC_EVENTS']) {
+    const e = (S[k] || []).find(x => x.title === title);
+    if (e && EVENT_IMG.has(e.id)) return e.id;
+  }
+  return '';
+}
+if (typeof document !== 'undefined' && typeof MutationObserver !== 'undefined') {
+  const decorate = () => {
+    for (const box of document.querySelectorAll('.shenbao:not([data-evt-img])')) {
+      box.setAttribute('data-evt-img', '1');
+      const h = box.querySelector('h3');
+      const id = eventImgFor(h && h.textContent.trim());
+      if (!id) continue;
+      const base = (globalThis.DB && globalThis.DB.IMG_BASE) || './img/';
+      const fig = document.createElement('figure');
+      fig.className = 'evt-photo';
+      fig.innerHTML = `<img src="${base}e/${id}.webp" alt="" loading="lazy" onerror="this.parentNode.remove()">`;
+      const mast = box.querySelector('.shenbao-mast');
+      mast ? mast.after(fig) : box.prepend(fig);
+    }
+  };
+  const start = () => new MutationObserver(decorate).observe(document.body, { childList: true, subtree: true });
+  document.body ? start() : document.addEventListener('DOMContentLoaded', start);
+}
+
 globalThis.Art = Object.freeze({ citySVG, personSVG });
 globalThis.Glossary = Object.freeze({ DICT, HANDBOOK, term });
 })();

@@ -18,7 +18,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument('kind', choices=['p', 'c', 'g'])
+    ap.add_argument('kind', choices=['p', 'c', 'g', 'e'])
     ap.add_argument('ids', nargs='*')
     ap.add_argument('--all', action='store_true')
     ap.add_argument('--cell', type=int, default=0, help='单格宽 px（p 默认 60，c 默认 160，g 默认 64）')
@@ -31,8 +31,8 @@ def main():
     files = [f for f in files if os.path.exists(f)]
     if not files:
         raise SystemExit('没有可用图片')
-    cw = a.cell or {'p': 60, 'c': 160, 'g': 64}[a.kind]
-    ratio = {'p': 4 / 3, 'c': 9 / 16, 'g': 1}[a.kind]
+    cw = a.cell or {'p': 60, 'c': 160, 'g': 64, 'e': 160}[a.kind]
+    ratio = {'p': 4 / 3, 'c': 9 / 16, 'g': 1, 'e': 9 / 16}[a.kind]
     ch = round(cw * ratio)
     cols = a.cols or max(1, min(len(files), 600 // (cw + 2)))
     lab = 11 if a.labels else 0
