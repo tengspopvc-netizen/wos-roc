@@ -5,7 +5,7 @@ import os
 from sites_spec import SITES, RAW_ROADS, RAIL_INIT, RAIL_DELTAS, rail_key
 from build_atlas import CHINA_LONLAT, TAIWAN_LONLAT, HAINAN_LONLAT, CONTEXT_POLYS, MOUNTAINS, W as ATLAS_W, H as ATLAS_H
 
-APP_VERSION = "2.0"
+APP_VERSION = "2.1"
 ROOT = os.path.dirname(os.path.abspath(__file__))
 
 FACTIONS = {
@@ -1157,7 +1157,9 @@ function buildStart(t=0,me='S_KMT',seed=19250312){
   if(t>=26&&t<49){addWar('F_JP','S_FENG');}
   if(t>=49){for(const fid of unitedFront)addWar('F_JP',fid);if(!unitedFront.includes('S_KMT'))addWar('F_JP','S_KMT');}
   if(!factions[me]||factions[me].eliminated||factions[me].isForeign)me=Object.keys(factions).find(fid=>!factions[fid].eliminated&&!factions[fid].isForeign)||'S_KMT';
-  return {t,seed,me,cities,factions,people,units,rails,railBuiltTurn:{},sieges:{},relations,pacts,wars,unitedFront,winner:null,firedEvents:[],battleHistory:[],worldBook:[`开局节点：${formatDate(t)}。全图五十座重镇与六处列强驻点各有所属，各派暂处对峙或局部交战态势。`,yr>=1931?'日军已逼近关内外，抗日救亡与工业内迁成为时代主潮。':'大本营须统筹派系权柄、军械产线与国家工程，待时势成熟再行挥师北进。'],telegrams:[]};
+  const st={t,seed,me,cities,factions,people,units,rails,railBuiltTurn:{},sieges:{},relations,pacts,wars,unitedFront,winner:null,firedEvents:[],battleHistory:[],worldBook:[`开局节点：${formatDate(t)}。全图五十座重镇与六处列强驻点各有所属，各派暂处对峙或局部交战态势。`,yr>=1931?'日军已逼近关内外，抗日救亡与工业内迁成为时代主潮。':'大本营须统筹派系权柄、军械产线与国家工程，待时势成熟再行挥师北进。'],telegrams:[]};
+  if(globalThis.Rules?.syncFactionWings){for(const fid of Object.keys(factions))if(!factions[fid].isForeign&&!factions[fid].eliminated)globalThis.Rules.syncFactionWings(st,fid);}
+  return st;
 }
 
 let _atlasCache=null;

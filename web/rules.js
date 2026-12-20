@@ -1,6 +1,6 @@
-/* WORLD OS · 民国沙盘 (WOS-ROC v2.0) 纯函数规则库
-   双层政治派系（派系权柄 + 关键大佬）、两档真实军械库存（常规军械 / 重炮外械）、
-   12项项目制国家工程、部队实耗编练与重装升级、阶段战略目标、明确外交交战态。 */
+/* WORLD OS · 民国沙盘 (WOS-ROC v2.1) 纯函数规则库
+   双层政治派系、两档真实军械库存、12项项目制国家工程、部队实耗编练与升级、
+   人才属性元数据、随机性风险评估与全岗位适配引擎。 */
 (() => {
 'use strict';
 
@@ -8,6 +8,59 @@ const CABINET = ['财政总长','实业总长','内政总长','外交总长','�
 const CAB_SKILL = {
   '财政总长': '财政', '实业总长': '实业', '内政总长': '内政',
   '外交总长': '外交', '宣传总长': '宣传', '参谋总长': '参谋',
+};
+const SLOT_META = {
+  '将略': { cat: '军略', eff: '带兵基础战力 +3.6%/点（主官必备）' },
+  '统帅': { cat: '军略', eff: '大兵团统御效率 +1.5%/点' },
+  '攻坚': { cat: '军略', eff: '攻城战力 +3.8%/点' },
+  '固守': { cat: '军略', eff: '守城防御 +3.8%/点 · 野战防 +2.8%/点' },
+  '机动': { cat: '军略', eff: '野战突击 +2.8%/点' },
+  '整编': { cat: '军略', eff: '军需副长与兵工/军校城督办加成' },
+  '财政': { cat: '政经', eff: '财政总长全境实收 +3%/点 · 商埠海关加倍' },
+  '实业': { cat: '政经', eff: '实业总长全境实收 +2%/点与军工产能' },
+  '内政': { cat: '政经', eff: '内政总长助降自治 · 都城/粮仓督办加倍' },
+  '外交': { cat: '政经', eff: '外交总长交好+1/点、停战/附庸成率+3%/点' },
+  '宣传': { cat: '政经', eff: '宣传总长延揽竞争+4/点与民气稳盘' },
+  '参谋': { cat: '军略', eff: '参谋总长全军协同战力 +1.5%/点（上限+9%）' },
+};
+const ETHOS_META = {
+  '民族气节': { tag: '稳健抗反', tone: 'ok',   defectMult: 0.50, subvertMod: -0.25, bribeMult: 1.00, passiveLine: 30, defectLine: 18, summary: '天然高忠，抗策反 +25%、临阵倒戈概率减半；若长期低民气则微降拥戴。' },
+  '实利军阀': { tag: '重饷逐利', tone: '',     defectMult: 1.00, subvertMod:  0.00, bribeMult: 1.25, passiveLine: 38, defectLine: 24, summary: '拨饷笼络效果 +25%，有饷极稳；一旦欠饷或拥戴 <38 即易在战场观望。' },
+  '妥协摇摆': { tag: '高危波动', tone: 'warn', defectMult: 1.35, subvertMod:  0.25, bribeMult: 0.90, passiveLine: 42, defectLine: 28, summary: '高随机风险！被敌策反率 +25%，拥戴 <42 恐消极观战，<28 极易临阵倒戈，慎掌重兵。' },
+};
+const FACTION_MAIN_CLIQUES = {
+  S_KMT: ['黄埔系'], S_FENG: ['奉新派'], S_CPC: ['中共'], S_ZHI: ['直系'],
+  S_SUN: ['联军系'], S_LU: ['直鲁系'], S_GMJ: ['西北系'], S_JIN: ['晋绥系'],
+  S_GUX: ['桂系'], S_YUE: ['粤系'], S_CHUAN: ['川康系'], S_DIAN: ['滇黔系','滇系'],
+  S_MA: ['马家军'], S_XJ: ['新疆系'], S_TIB: ['藏系'], S_MIN: ['粤系'], S_WANG: ['改组派'],
+};
+const CLIQUE_CATALOG = {
+  '黄埔系': { key: '黄埔系', name: '黄埔军系', baseCat: 'mil', demand: '充足军费、重炮外械与军权统一' },
+  '中共':   { key: '中共', name: '中共/红军骨干', baseCat: 'mil', demand: '土地革命、抗日动员与军政统一' },
+  '奉新派': { key: '奉新派', name: '奉新少壮派', baseCat: 'mil', demand: '整军兴业与收回利权' },
+  '奉旧派': { key: '奉旧派', name: '奉旧元老派', baseCat: 'elder', demand: '稳控关外旧制与尊崇宿将' },
+  '直系':   { key: '直系', name: '直系将领团', baseCat: 'mil', demand: '按时发饷、保全兵权与稳控要津' },
+  '联军系': { key: '联军系', name: '五省联军系', baseCat: 'mil', demand: '保全东南防区与通商筹饷' },
+  '直鲁系': { key: '直鲁系', name: '直鲁督办系', baseCat: 'mil', demand: '重饷扩军与防区自主' },
+  '西北系': { key: '西北系', name: '西北军系', baseCat: 'mil', demand: '实干练兵、充实军械与按时发饷' },
+  '晋绥系': { key: '晋绥系', name: '晋绥系骨干', baseCat: 'mil', demand: '保境安民、兵工自强与铁道实业' },
+  '桂系':   { key: '桂系', name: '桂系实力派', baseCat: 'mil', demand: '严训精兵、地方自治与军权自主' },
+  '粤系':   { key: '粤系', name: '粤系实力派', baseCat: 'mil', demand: '护商兴粤、保留防区与按时发饷' },
+  '湘系':   { key: '湘系', name: '湘系实力派', baseCat: 'local', demand: '论功行赏、保留防区与按时发饷' },
+  '滇系':   { key: '滇黔系', name: '滇黔护国派', baseCat: 'mil', demand: '边陲自治、护国传统与按时发饷' },
+  '滇黔系': { key: '滇黔系', name: '滇黔护国派', baseCat: 'mil', demand: '边陲自治、护国传统与按时发饷' },
+  '川康系': { key: '川康系', name: '川康防区派', baseCat: 'mil', demand: '川康自主、保全防区与筹措军饷' },
+  '马家军': { key: '马家军', name: '西北马家军', baseCat: 'mil', demand: '河西防区自主与骑军扩编' },
+  '新疆系': { key: '新疆系', name: '新疆省军派', baseCat: 'mil', demand: '稳控西陲边贸与地方自主' },
+  '藏系':   { key: '藏系', name: '噶厦地方派', baseCat: 'mil', demand: '维持高原旧制与边陲安靖' },
+  '改组派': { key: '改组派', name: '改组派/左翼', baseCat: 'left', demand: '高民气、反帝统战与党权制衡' },
+  '元老派': { key: '元老党务', name: '元老党务派', baseCat: 'elder', demand: '维护法统正朔与稳健清肃秩序' },
+  'CC系':   { key: '元老党务', name: '元老党务派', baseCat: 'elder', demand: '维护法统正朔与稳健清肃秩序' },
+  '财阀学界': { key: '财阀政学', name: '江浙财团/政学', baseCat: 'fin', demand: '控制通胀、稳固商埠与财政纪律' },
+  '政学系':   { key: '财阀政学', name: '江浙财团/政学', baseCat: 'fin', demand: '控制通胀、稳固商埠与财政纪律' },
+  '实业学界': { key: '实业学界', name: '实业学界派', baseCat: 'fin', demand: '兴办实业、兴学开言与新约外交' },
+  '外交学界': { key: '实业学界', name: '实业学界派', baseCat: 'fin', demand: '兴办实业、兴学开言与新约外交' },
+  '留美学界': { key: '实业学界', name: '实业学界派', baseCat: 'fin', demand: '兴办实业、兴学开言与新约外交' },
 };
 const TAG_BONUS = {
   '商埠': ['财政','实业'], '海关': ['财政','外交'], '铁路枢纽': ['实业','参谋'],
@@ -168,12 +221,28 @@ function cabinetScore(s, fid, skill) {
   return Number(total.toFixed(1));
 }
 
-// --- 双层政治派系（派系权柄 + 关键大佬） ---
+// --- 双层动态政治派系（按在籍人物标签每季自动演进） ---
+function wingSpecForClique(fid, clique) {
+  const spec = CLIQUE_CATALOG[clique] || {
+    key: clique || '其他',
+    name: (clique || '地方') + '派',
+    baseCat: 'local',
+    demand: '按时发饷与保全权柄',
+  };
+  let cat = spec.baseCat;
+  if (cat === 'mil') {
+    cat = FACTION_MAIN_CLIQUES[fid]?.includes(clique) ? 'mil' : 'local';
+  }
+  return { id: 'clq_' + spec.key, key: spec.key, name: spec.name, cat, demand: spec.demand };
+}
+
 function wingOfPerson(f, p) {
   if (!f?.wings?.length || !p) return null;
   for (const w of f.wings) {
     if (w.cliques?.includes(p.clique)) return w.id;
   }
+  const spec = wingSpecForClique(f.id, p.clique);
+  if (f.wings.some(w => w.id === spec.id)) return spec.id;
   return f.wings[f.wings.length - 1]?.id || null;
 }
 
@@ -181,60 +250,247 @@ function wingById(f, wid) {
   return f?.wings?.find(w => w.id === wid) || null;
 }
 
-function wingSummary(s, fid) {
+function computeWingMetrics(s, fid) {
   const f = s.factions[fid];
-  if (!f || !f.wings?.length) return [];
   const weights = {};
   const members = {};
-  for (const w of f.wings) { weights[w.id] = 0; members[w.id] = []; }
-
-  const addW = (pid, wt) => {
+  const postCounts = {};
+  for (const w of (f?.wings || [])) { weights[w.id] = 0; members[w.id] = []; postCounts[w.id] = 0; }
+  const addW = (pid, wt, isPost = false) => {
     const p = s.people[pid];
-    if (!p || !p.alive || p.faction_id !== fid) return;
+    if (!enlisted(p, fid)) return;
     const wid = wingOfPerson(f, p);
-    if (wid) weights[wid] = (weights[wid] || 0) + wt;
+    if (!wid) return;
+    weights[wid] = (weights[wid] || 0) + wt;
+    if (isPost) postCounts[wid] = (postCounts[wid] || 0) + 1;
   };
-  for (const pid of V(f.offices)) if (pid) addW(pid, 2.0);
-  for (const [cid, pid] of Object.entries(f.governors || {})) {
-    if (pid && s.cities[cid]?.owner === fid) addW(pid, 1.5);
-  }
-  for (const u of V(s.units)) {
-    if (u.faction_id === fid && u.soldiers > 0 && u.commander) addW(u.commander, Math.max(0.5, u.soldiers / 5000));
-  }
   for (const p of V(s.people)) {
     if (!enlisted(p, fid)) continue;
     const wid = wingOfPerson(f, p);
-    if (wid) members[wid].push(p);
+    if (!wid) continue;
+    members[wid].push(p);
+    weights[wid] = (weights[wid] || 0) + 0.35;
   }
+  for (const pid of V(f?.offices)) if (pid) addW(pid, 2.2, true);
+  for (const [cid, pid] of Object.entries(f?.governors || {})) {
+    if (pid && s.cities[cid]?.owner === fid) addW(pid, 1.6, true);
+  }
+  for (const u of V(s.units)) {
+    if (u.faction_id !== fid || u.soldiers <= 0) continue;
+    if (u.commander) addW(u.commander, Math.max(0.8, u.soldiers / 4500), true);
+    if (u.deputy) addW(u.deputy, 0.4, false);
+  }
+  return { weights, members, postCounts };
+}
+
+function syncFactionWings(s, fid, opts = {}) {
+  const f = s.factions[fid];
+  if (!f || f.isForeign || f.eliminated) return { added: [], removed: [], shifts: [] };
+  const members = V(s.people).filter(p => enlisted(p, fid));
+  if (!members.length) return { added: [], removed: [], shifts: [] };
+
+  const prevWings = Array.isArray(f.wings) ? f.wings : [];
+  const hadDynamic = prevWings.some(w => String(w.id || '').startsWith('clq_'));
+  const prevById = new Map();
+  const prevByCat = new Map();
+  for (const w of prevWings) {
+    prevById.set(w.id, w);
+    const c = w.cat || (['mil','left','elder','fin','local'].includes(w.id) ? w.id : null);
+    if (c && !prevByCat.has(c)) prevByCat.set(c, w);
+  }
+
+  const groups = new Map();
+  for (const p of members) {
+    const spec = wingSpecForClique(fid, p.clique);
+    if (!groups.has(spec.id)) {
+      groups.set(spec.id, { spec, cliques: new Set(), members: [], weight: 0, postCount: 0 });
+    }
+    const g = groups.get(spec.id);
+    g.cliques.add(p.clique);
+    g.members.push(p);
+    g.weight += 0.35;
+  }
+
+  const addWeight = (pid, wt, isPost = false) => {
+    const p = s.people[pid];
+    if (!enlisted(p, fid)) return;
+    const spec = wingSpecForClique(fid, p.clique);
+    const g = groups.get(spec.id);
+    if (!g) return;
+    g.weight += wt;
+    if (isPost) g.postCount += 1;
+  };
+  for (const pid of V(f.offices)) if (pid) addWeight(pid, 2.2, true);
+  for (const [cid, pid] of Object.entries(f.governors || {})) {
+    if (pid && s.cities[cid]?.owner === fid) addWeight(pid, 1.6, true);
+  }
+  for (const u of V(s.units)) {
+    if (u.faction_id !== fid || u.soldiers <= 0) continue;
+    if (u.commander) addWeight(u.commander, Math.max(0.8, u.soldiers / 4500), true);
+    if (u.deputy) addWeight(u.deputy, 0.4, false);
+  }
+
+  const totalW = Math.max(0.1, Array.from(groups.values()).reduce((a, g) => a + g.weight, 0));
+  const nextWings = Array.from(groups.values()).map(g => {
+    const prev = prevById.get(g.spec.id) || prevByCat.get(g.spec.cat);
+    const avgLoy = g.members.reduce((a, p) => a + (p.loyalty ?? 60), 0) / Math.max(1, g.members.length);
+    const mood = prev ? clamp(Math.round(prev.mood ?? 55), 5, 100) : clamp(Math.round(avgLoy * 0.85 + 8), 45, 78);
+    return {
+      id: g.spec.id,
+      cat: g.spec.cat,
+      name: g.spec.name,
+      cliques: Array.from(g.cliques).sort(),
+      demand: g.spec.demand,
+      mood,
+      lastDelta: opts.quarterly ? 0 : (prev?.lastDelta || 0),
+      deltaNote: opts.quarterly ? '' : (prev?.deltaNote || ''),
+      _weight: g.weight,
+      _share: g.weight / totalW,
+      _members: g.members,
+      _postCount: g.postCount,
+    };
+  });
+
+  nextWings.sort((a, b) => (a.cat === 'mil' ? -1 : 0) - (b.cat === 'mil' ? -1 : 0) || b._weight - a._weight || a.id.localeCompare(b.id));
+
+  const added = [];
+  const removed = [];
+  if (hadDynamic) {
+    for (const w of nextWings) if (!prevById.has(w.id)) added.push(w.name);
+    for (const pw of prevWings) if (String(pw.id || '').startsWith('clq_') && !groups.has(pw.id)) removed.push(pw.name);
+  }
+
+  const shifts = [];
+  if (opts.quarterly) {
+    const maxShare = Math.max(...nextWings.map(w => w._share), 0);
+    const held = ownCities(s, fid);
+    const avgAuto = held.length ? held.reduce((a, cid) => a + (s.cities[cid].autonomy || 20), 0) / held.length : 25;
+    const anyShort = V(s.units).some(u => u.faction_id === fid && u.soldiers > 0 && u.short);
+    const totalMembers = Math.max(1, members.length);
+
+    for (const w of nextWings) {
+      const wMembers = w._members;
+      const headcount = wMembers.length;
+      const wLoySum = wMembers.reduce((a, p) => {
+        const wt = post(s, fid, p.id) ? 2 : 1;
+        return a + (p.loyalty ?? 60) * wt;
+      }, 0);
+      const wLoyDen = wMembers.reduce((a, p) => a + (post(s, fid, p.id) ? 2 : 1), 0) || 1;
+      const avgLoy = wLoySum / wLoyDen;
+      let delta = 0;
+      const reasons = [];
+
+      // 1. 成员拥戴牵引
+      const gap = avgLoy - w.mood;
+      if (gap >= 8) { delta += 2; reasons.push('成员拥戴牵引+2'); }
+      else if (gap >= 4) { delta += 1; reasons.push('拥戴偏稳+1'); }
+      else if (gap <= -8) { delta -= 2; reasons.push('成员心怀不满-2'); }
+      else if (gap <= -4) { delta -= 1; reasons.push('拥戴滑落-1'); }
+
+      // 2. 权柄分配失衡
+      if (headcount >= 3 && w._postCount === 0) {
+        delta -= 3; reasons.push('有众无权-3');
+      } else if (w._postCount >= 2 && w._share >= (headcount / totalMembers) + 0.12) {
+        delta += 2; reasons.push('权柄显赫+2');
+      }
+      if (maxShare >= 0.62 && w._share < maxShare && w.cat !== 'mil') {
+        const pen = hasProject(s, fid, 'P_UNIFY') ? -1 : -2;
+        delta += pen; reasons.push(`忌惮独大${pen}`);
+      }
+
+      // 3. 人物风骨标签构成
+      const nobleCnt = wMembers.filter(p => p.ethos === '民族气节').length;
+      const pragmaCnt = wMembers.filter(p => p.ethos === '实利军阀').length;
+      const swayPost = wMembers.some(p => p.ethos === '妥协摇摆' && post(s, fid, p.id));
+      if (nobleCnt * 2 > headcount) {
+        if ((f.nationalism || 50) >= 68) { delta += 2; reasons.push('民气高昂+2'); }
+        else if ((f.nationalism || 50) < 42) { delta -= 2; reasons.push('民气低迷-2'); }
+      } else if (pragmaCnt * 2 > headcount) {
+        if ((f.silver || 0) >= 10000 && !anyShort) { delta += 1; reasons.push('饷银充裕+1'); }
+        else if ((f.silver || 0) < 2500 || anyShort) { delta -= 2; reasons.push('库藏吃紧-2'); }
+      }
+      if (swayPost && (f.stability || 60) < 50) {
+        delta -= 2; reasons.push('摇摆暗动-2');
+      }
+
+      // 4. 政经宏观敏感度
+      if (w.cat === 'fin') {
+        if ((f.inflation || 0) >= 18) { delta -= 3; reasons.push('通胀损商-3'); }
+        else if ((f.inflation || 0) <= 6 && f.taxRate !== 'high') { delta += 1; reasons.push('币稳商安+1'); }
+      } else if (w.cat === 'left') {
+        if ((f.nationalism || 50) >= 72) { delta += 2; reasons.push('革命高涨+2'); }
+        else if ((f.nationalism || 50) < 40) { delta -= 3; reasons.push('左翼失望-3'); }
+      } else if (w.cat === 'local') {
+        if (avgAuto < 18 && !hasProject(s, fid, 'P_UNIFY')) { delta -= 1; reasons.push('削藩戒心-1'); }
+      }
+
+      delta = clamp(delta, -8, 6);
+      w.mood = clamp(Math.round(w.mood + delta), 5, 100);
+      w.lastDelta = delta;
+      w.deltaNote = reasons.slice(0, 3).join(' · ') || '本季平稳';
+      shifts.push({ id: w.id, name: w.name, delta, mood: w.mood, note: w.deltaNote });
+
+      // 派系氛围温和反哺成员拥戴
+      for (const p of wMembers) {
+        if (w.mood - (p.loyalty ?? 60) >= 15) p.loyalty = clamp((p.loyalty ?? 60) + 1, 10, 100);
+        else if ((p.loyalty ?? 60) - w.mood >= 15) p.loyalty = clamp((p.loyalty ?? 60) - 1, 10, 100);
+      }
+    }
+  }
+
+  f.wings = nextWings.map(({ _weight, _share, _members, _postCount, ...clean }) => clean);
+  return { added, removed, shifts };
+}
+
+function wingSummary(s, fid) {
+  const f = s.factions[fid];
+  if (!f || !f.wings?.length) return [];
+  const { weights, members, postCounts } = computeWingMetrics(s, fid);
   const totalW = Math.max(0.1, Object.values(weights).reduce((a, b) => a + b, 0));
   return f.wings.map(w => {
-    const share = weights[w.id] / totalW;
+    const share = (weights[w.id] || 0) / totalW;
     const mood = Math.round(w.mood ?? 55);
     const status = mood >= 70 ? '拥护' : mood >= 45 ? '稳固' : mood >= 35 ? '不满' : '危机';
-    const cls = mood >= 70 ? 'ok' : mood >= 45 ? '' : mood >= 35 ? 'warn' : 'warn';
-    const leaders = (members[w.id] || [])
-      .map(p => ({ p, hasPost: !!post(s, fid, p.id), sc: (p.slots?.将略||0)+(p.slots?.财政||0)+(p.slots?.内政||0)+(p.slots?.统帅||0) }))
+    const cls = mood >= 70 ? 'ok' : mood >= 45 ? '' : 'warn';
+    const mem = members[w.id] || [];
+    const avgLoyalty = mem.length ? Math.round(mem.reduce((a, p) => a + (p.loyalty ?? 60), 0) / mem.length) : 0;
+    const leaders = mem
+      .map(p => ({ p, hasPost: !!post(s, fid, p.id), sc: (p.slots?.将略||0)+(p.slots?.财政||0)+(p.slots?.内政||0)+(p.slots?.统帅||0)+(p.slots?.宣传||0)+(p.slots?.外交||0) }))
       .sort((a, b) => (b.hasPost?1:0)-(a.hasPost?1:0) || b.sc-a.sc)
       .slice(0, 4)
       .map(x => x.p);
-    return { id: w.id, name: w.name, demand: w.demand, mood, status, cls, share, weight: Number(weights[w.id].toFixed(1)), leaders };
+    return {
+      id: w.id, cat: w.cat || (['mil','left','elder','fin','local'].includes(w.id) ? w.id : 'local'),
+      name: w.name, cliques: w.cliques || [], demand: w.demand, mood, status, cls,
+      share, weight: Number((weights[w.id] || 0).toFixed(1)),
+      headcount: mem.length, postCount: postCounts[w.id] || 0, avgLoyalty,
+      lastDelta: w.lastDelta || 0, deltaNote: w.deltaNote || '', leaders,
+    };
   });
 }
 
 function wingEffects(s, fid) {
   const sum = wingSummary(s, fid);
   if (!sum.length) return { taxMult: 1, localLeak: 0, milMod: 0, unrestWings: [] };
-  const finW = sum.find(w => w.id === 'fin');
-  const locW = sum.find(w => w.id === 'local');
-  const milW = sum.find(w => w.id === 'mil');
+  const finWings = sum.filter(w => w.cat === 'fin');
+  const locWings = sum.filter(w => w.cat === 'local');
+  const milWings = sum.filter(w => w.cat === 'mil');
+
   let taxMult = 1.0;
-  if (finW) {
-    if (finW.mood < 35) taxMult = 0.78;
-    else if (finW.mood < 45) taxMult = 0.88;
-    else if (finW.mood >= 70) taxMult = 1.08;
+  if (finWings.length) {
+    const minFin = Math.min(...finWings.map(w => w.mood));
+    const avgFin = finWings.reduce((a, w) => a + w.mood * Math.max(0.2, w.share), 0) / Math.max(0.1, finWings.reduce((a, w) => a + Math.max(0.2, w.share), 0));
+    if (minFin < 35) taxMult = 0.78;
+    else if (avgFin < 45) taxMult = 0.88;
+    else if (avgFin >= 70) taxMult = 1.08;
   }
-  const localLeak = locW && locW.mood < 40 ? (locW.mood < 30 ? 4 : 2) : 0;
-  const milMod = milW ? (milW.mood >= 70 ? 0.06 : milW.mood < 35 ? -0.10 : 0) : 0;
+  const minLoc = locWings.length ? Math.min(...locWings.map(w => w.mood)) : 60;
+  const localLeak = minLoc < 30 ? 4 : minLoc < 40 ? 2 : 0;
+  let milMod = 0;
+  if (milWings.length) {
+    const avgMil = milWings.reduce((a, w) => a + w.mood, 0) / milWings.length;
+    milMod = avgMil >= 70 ? 0.06 : avgMil < 35 ? -0.10 : 0;
+  }
   const unrestWings = sum.filter(w => w.mood < 35);
   return { taxMult, localLeak, milMod, unrestWings };
 }
@@ -243,18 +499,22 @@ function shiftWingMood(s, fid, deltas = {}) {
   const f = s.factions[fid];
   if (!f?.wings?.length || !deltas) return '';
   const notes = [];
-  for (const [wid, val] of Object.entries(deltas)) {
+  const touched = new Set();
+  for (const [key, val] of Object.entries(deltas)) {
     if (!val) continue;
-    const w = f.wings.find(x => x.id === wid);
-    if (!w) continue;
-    w.mood = clamp(Math.round((w.mood ?? 55) + val), 5, 100);
-    // 联动对应派系在籍人员拥戴度
-    for (const p of V(s.people)) {
-      if (enlisted(p, fid) && wingOfPerson(f, p) === wid) {
-        p.loyalty = clamp(Math.round((p.loyalty || 60) + val * 0.45), 10, 100);
+    const matches = f.wings.filter(x => x.id === key || x.cat === key);
+    if (!matches.length) continue;
+    for (const w of matches) {
+      if (touched.has(w.id)) continue;
+      touched.add(w.id);
+      w.mood = clamp(Math.round((w.mood ?? 55) + val), 5, 100);
+      for (const p of V(s.people)) {
+        if (enlisted(p, fid) && wingOfPerson(f, p) === w.id) {
+          p.loyalty = clamp(Math.round((p.loyalty || 60) + val * 0.45), 10, 100);
+        }
       }
+      notes.push(`${w.name}${val >= 0 ? '+' : ''}${val}`);
     }
-    notes.push(`${w.name}${val >= 0 ? '+' : ''}${val}`);
   }
   return notes.join('、');
 }
@@ -271,7 +531,8 @@ function cliqueBalance(s, fid) {
 }
 
 function isMainClique(f, p) {
-  return wingOfPerson(f, p) === 'mil';
+  if (!f || !p) return false;
+  return wingById(f, wingOfPerson(f, p))?.cat === 'mil';
 }
 
 function leaderAction(s, fid, pid, act) {
@@ -283,20 +544,21 @@ function leaderAction(s, fid, pid, act) {
     const cost = Math.round(1000 * inflMult(s, fid));
     if (f.silver < cost) return `银元不足（需 ${cost}）`;
     f.silver -= cost;
-    p.loyalty = clamp((p.loyalty || 60) + 18, 10, 100);
+    const em = ETHOS_META[p.ethos] || ETHOS_META['实利军阀'];
+    const gain = Math.round(18 * (em.bribeMult || 1));
+    p.loyalty = clamp((p.loyalty || 60) + gain, 10, 100);
     if (wid) shiftWingMood(s, fid, { [wid]: 6 });
-    return `拨饷笼络${p.name}（拥戴→${p.loyalty}，所属派系+6）`;
+    return `拨饷笼络${p.name}（拥戴+${gain}→${p.loyalty}${em.bribeMult>1?'，重饷逐利额外见效':''}，所属派系+6）`;
   }
   if (act === 'purge') {
     if (f.capital && s.people[pid]?.id === 'H001' && fid === 'S_KMT') return '中枢总司令不可免职清洗';
-    // 卸除全部内阁与督办职务；若为部队主官，改由在营替补或暂留空待委
     for (const k of K(f.offices)) if (f.offices[k] === pid) f.offices[k] = null;
     for (const k of K(f.governors)) if (f.governors[k] === pid) f.governors[k] = null;
     for (const u of V(s.units)) {
       if (u.faction_id !== fid) continue;
       if (u.deputy === pid) u.deputy = null;
       if (u.commander === pid) {
-        const rep = freePeople(s, fid).find(x => x.id !== pid && (x.slots?.将略 || 0) >= 1 && wingOfPerson(f, x) === 'mil')
+        const rep = freePeople(s, fid).find(x => x.id !== pid && (x.slots?.将略 || 0) >= 1 && isMainClique(f, x))
                  || freePeople(s, fid).find(x => x.id !== pid && (x.slots?.将略 || 0) >= 1);
         u.commander = rep ? rep.id : null;
         if (rep) rep.role = u.name + '主官';
@@ -446,7 +708,7 @@ function canStartProject(s, fid, pid) {
   if (pid === 'P_INLAND' && held.length < 3 && yr < 1937) return '需控有 ≥3 座城池或时至 1937 年后';
   if (pid === 'P_BANK') {
     const hasPortOrCap = held.some(c => siteMeta(c).tags?.includes('商埠') || siteMeta(c).tags?.includes('法统都城') || siteMeta(c).is_hub);
-    const finW = f.wings?.find(w => w.id === 'fin');
+    const finW = (f.wings || []).filter(w => w.cat === 'fin' || w.id === 'fin').sort((a, b) => a.mood - b.mood)[0];
     if (!hasPortOrCap) return '需控有商埠、枢纽或法统都城';
     if (finW && finW.mood < 45) return `需【${finW.name}】态度 ≥45（当前 ${finW.mood}）`;
   }
@@ -606,7 +868,7 @@ function issueBond(s, fid) {
   const f = s.factions[fid];
   if (!f) return '势力无效';
   if ((f.debt || 0) >= 30000) return '公债总额已达 30,000 银元信用上限，请先偿债';
-  const finW = f.wings?.find(w => w.id === 'fin');
+  const finW = (f.wings || []).filter(w => w.cat === 'fin' || w.id === 'fin').sort((a, b) => a.mood - b.mood)[0];
   const amt = finW && finW.mood < 40 ? 3500 : 5000;
   f.silver += amt;
   f.debt = (f.debt || 0) + 5000;
@@ -682,7 +944,8 @@ function raiseUnit(s, fid, cid, name, commanderPid) {
   f.reserve = ownCities(s, fid).reduce((a, k) => a + s.cities[k].reserve, 0);
   const id = 'U_' + fid.slice(2) + '_' + (Math.max(0, ...K(s.units).map(k => +k.split('_').pop() || 0)) + 1);
   const nm = (name || '').trim() || (siteMeta(cid).name || '') + '新编旅';
-  const baseXp = hasProject(s, fid, 'P_ACADEMY') ? 46 : 32;
+  const hasLocalAcademy = siteMeta(cid).tags?.includes('军校');
+  const baseXp = (hasProject(s, fid, 'P_ACADEMY') ? 46 : 32) + (hasLocalAcademy ? 6 : 0);
   s.units[id] = {
     id, name: nm, faction_id: fid, location: cid, homeCity: cid, tier: 2,
     soldiers: 4000, capacity: UNIT_TIERS[2].cap, xp: baseXp,
@@ -808,32 +1071,156 @@ function upgradeUnit(s, fid, uid) {
   return '';
 }
 
-function commissionOfficer(s, fid) {
+function commissionOfficer() {
+  return '已取消随机将领拔擢，历史军事人才充裕，请任用在籍名将或在野延揽';
+}
+
+// --- v2.1 随机性风险与全岗位适配引擎 ---
+function gradeFromScore(sc) {
+  if (sc >= 85) return { grade: 'S', gradeLabel: 'S绝配', cls: 'ok' };
+  if (sc >= 70) return { grade: 'A', gradeLabel: 'A胜任', cls: 'info' };
+  if (sc >= 50) return { grade: 'B', gradeLabel: 'B可用', cls: '' };
+  return { grade: 'C', gradeLabel: 'C勉强', cls: 'warn' };
+}
+
+function personVolatility(s, fid, p) {
+  if (!p) return { level: 'safe', label: '稳健可靠', passiveProb: 0, defectProb: 0, subvertProb: 0, tip: '' };
   const f = s.factions[fid];
-  if (!f || f.eliminated || f.offmapOnly) return '不可拔擢';
-  if (f.academyTurn === s.t) return '本季军校已结业拔擢过';
-  const hasAcademy = ownCities(s, fid).some(c => siteMeta(c).tags?.includes('军校'));
-  const cost = Math.round((hasAcademy ? 1000 : 1400) * inflMult(s, fid));
-  if (f.silver < cost) return `银元不足（需 ${cost} 银元）`;
-  f.silver -= cost;
-  f.academyTurn = s.t;
-  f.academyCount = (f.academyCount || 0) + 1;
-  const seed = globalThis.DB.hash32(s.seed || 1, s.t * 31 + f.academyCount, fid.charCodeAt(2) || 7);
-  const surnames = ['陈','李','张','王','刘','黄','周','林','徐','孙','赵','吴','胡','郑','谢','邓','梁','罗','宋','曾'];
-  const given1 = ['振','志','家','启','伯','仲','子','克','文','景','明','德','世','国','耀','建'];
-  const given2 = ['武','汉','强','清','华','平','安','生','铭','宇','成','杰','卿','章','远','民'];
-  const name = surnames[seed % surnames.length] + given1[(seed >>> 4) % given1.length] + given2[(seed >>> 8) % given2.length];
-  const clique = f.wings?.[0]?.cliques?.[0] || '实业学界';
-  const mil = (hasAcademy ? 3 : 2) + ((seed >>> 12) % 2);
-  const pid = 'G' + String(100 + f.academyCount + (s.t * 3));
-  const origin = f.capital || ownCities(s, fid)[0] || 'C43';
-  const slots = { '将略': mil, '固守': 2 + (seed % 2), '机动': 2 + ((seed >>> 2) % 2) };
-  s.people[pid] = {
-    id: pid, name, kind: '武', clique, ethos: '实干专才', origin,
-    slots, start_year: globalThis.DB.yearOf(s.t), end_year: 1945,
-    alive: true, faction_id: fid, status: '在职', loyalty: 80, role: '待任',
+  const em = ETHOS_META[p.ethos] || ETHOS_META['实利军阀'];
+  if (f?.isForeign) {
+    return { level: 'safe', label: '军令严明', passiveProb: 0, defectProb: 0, subvertProb: 0, tip: '外邦驻军不受派系倒戈影响。' };
+  }
+  const wid = f ? wingOfPerson(f, p) : null;
+  const w = wid ? wingById(f, wid) : null;
+  const wMood = w ? (w.mood ?? 55) : 60;
+  const loy = p.loyalty ?? 60;
+
+  let passiveProb = 0;
+  let defectProb = 0;
+  if (loy < em.defectLine || wMood < 20) {
+    defectProb = clamp(Math.round(52 * em.defectMult), 15, 80);
+    passiveProb = clamp(Math.round(70 * em.defectMult), 25, 90);
+  } else if (loy < em.passiveLine || wMood < 32) {
+    passiveProb = clamp(Math.round(42 * em.defectMult), 15, 75);
+  }
+  const rawSub = (0.32 + Math.max(0, 58 - loy) * 0.02 + em.subvertMod);
+  const subvertProb = loy > 58 ? 0 : clamp(Math.round(rawSub * 100), 8, 92);
+
+  if (defectProb > 0) {
+    return {
+      level: 'danger', label: '倒戈高危', passiveProb, defectProb, subvertProb,
+      tip: `拥戴(${loy})或派系(${w?.name||'本派'}${wMood})濒危，带兵出战恐临阵倒戈(${defectProb}%)！建议先笼络或撤职清洗。`,
+    };
+  }
+  if (passiveProb > 0 || subvertProb >= 35) {
+    return {
+      level: 'watch', label: '观望波动', passiveProb, defectProb: 0, subvertProb,
+      tip: `受【${p.ethos}】特性与当前拥戴影响，出战观望或被策反存在随机风险，建议补饷笼络稳盘。`,
+    };
+  }
+  return {
+    level: 'safe', label: '稳健可靠', passiveProb: 0, defectProb: 0, subvertProb,
+    tip: `风骨【${p.ethos}】且拥戴稳固，可放心委以主力师旅长或中枢要职。`,
   };
-  return pid;
+}
+
+function scoreForRole(s, fid, p, type, key) {
+  if (!p) return { score: 0, grade: 'C', gradeLabel: 'C勉强', cls: 'warn', effectText: '', riskWarn: '' };
+  const sl = p.slots || {};
+  const val = k => Number(sl[k]) || 0;
+  const vol = p.faction_id ? personVolatility(s, p.faction_id, p) : { level: 'safe', label: '待招揽' };
+  const riskWarn = vol.level === 'danger' ? '倒戈高危·慎掌重兵' : (vol.level === 'watch' && type === 'commander' ? '观望波动' : '');
+
+  if (type === 'commander') {
+    if (val('将略') < 1) {
+      return { score: 0, grade: 'C', gradeLabel: '不可任', cls: 'warn', effectText: '缺【将略】槽位，无法任主官', riskWarn: '' };
+    }
+    const tac = Math.max(val('攻坚'), val('固守'), val('机动'));
+    const tacName = val('攻坚') >= val('固守') && val('攻坚') >= val('机动') ? '攻坚' : (val('固守') >= val('机动') ? '固守' : '机动');
+    let sc = Math.min(100, Math.round(val('将略') * 13 + val('统帅') * 5 + tac * 5 + val('整编') * 3));
+    if (vol.level === 'danger') sc = Math.max(18, sc - 18);
+    const pwrPct = Math.round((val('将略') * 3.6 + val('统帅') * 1.5));
+    const g = gradeFromScore(sc);
+    return {
+      score: sc, ...g,
+      effectText: `基础战力 +${pwrPct}%${tac > 0 ? ` · ${tacName}${tac}特长` : ''}`,
+      riskWarn,
+    };
+  }
+
+  if (type === 'office') {
+    const sk = CAB_SKILL[key];
+    let pt = 0;
+    let eff = '';
+    if (sk) {
+      pt = val(sk);
+      if (key === '财政总长') eff = `全境实收 +${Math.round(pt * 3)}%`;
+      else if (key === '实业总长') eff = `实收 +${Math.round(pt * 2)}% · 军工 +${Math.floor(pt / 2)}`;
+      else if (key === '内政总长') eff = pt >= 4 ? `全境自治 -1%/季` : `辅助压低自治（达4生效）`;
+      else if (key === '外交总长') eff = `交好+${pt} · 停战/附庸成率+${pt * 3}%`;
+      else if (key === '宣传总长') eff = `延揽竞争+${pt * 4}${pt >= 4 ? ' · 稳民气' : ''}`;
+      else if (key === '参谋总长') eff = `全军协同战力 +${(Math.min(6, pt) * 1.5).toFixed(1)}%`;
+    } else if (key === '军需副长') {
+      pt = Math.max(val('财政'), val('实业'), val('整编'));
+      eff = `折半叠加财/实/整（当前+${(pt * 0.5).toFixed(1)}）`;
+    } else if (key === '参谋次长') {
+      pt = Math.max(val('参谋'), val('外交'), val('整编'));
+      eff = `折半叠加参/外/整（当前+${(pt * 0.5).toFixed(1)}）`;
+    }
+    const sc = pt >= 5 ? 96 : pt === 4 ? 82 : pt === 3 ? 64 : pt === 2 ? 46 : pt === 1 ? 30 : 12;
+    const g = gradeFromScore(sc);
+    return { score: sc, ...g, effectText: eff || `${sk || key}能力 ${pt}`, riskWarn: '' };
+  }
+
+  if (type === 'governor') {
+    const meta = siteMeta(key);
+    const tags = meta.tags || [];
+    const bonusSet = new Set(tags.flatMap(t => TAG_BONUS[t] || []));
+    const matched = ['内政','财政','实业','宣传','整编'].filter(k => bonusSet.has(k) && val(k) >= 2);
+    const raw = ['内政','财政','实业','宣传','整编'].reduce((acc, k) => acc + val(k) * (bonusSet.has(k) ? 2 : 1), 0) / 3;
+    const sc = Math.min(98, Math.round(raw * 11));
+    const taxAdd = Math.round(raw * 5.5);
+    const g = gradeFromScore(sc);
+    return {
+      score: sc, ...g,
+      effectText: `该城实收 +${taxAdd}%${matched.length ? `（契合：${matched.join('/')}）` : ''}`,
+      riskWarn: vol.level === 'danger' ? '低忠风险' : '',
+    };
+  }
+  return { score: 0, grade: 'C', gradeLabel: 'C勉强', cls: 'warn', effectText: '', riskWarn: '' };
+}
+
+function roleSuitability(s, fid, p) {
+  if (!p) return { top: [], best: null, all: [] };
+  const rows = [];
+  if ((p.slots?.将略 || 0) >= 1) {
+    const r = scoreForRole(s, fid, p, 'commander', '');
+    rows.push({ type: 'commander', key: '', label: '师旅主官', ...r });
+  }
+  const offices = officesFor(s, fid);
+  const offList = offices.length ? offices : CABINET;
+  for (const role of offList) {
+    const r = scoreForRole(s, fid, p, 'office', role);
+    rows.push({ type: 'office', key: role, label: role, ...r });
+  }
+  const cities = ownCities(s, fid);
+  let bestGov = null;
+  for (const cid of cities) {
+    const r = scoreForRole(s, fid, p, 'governor', cid);
+    if (!bestGov || r.score > bestGov.score) {
+      bestGov = { type: 'governor', key: cid, label: `${siteMeta(cid).name || cid}督办`, ...r };
+    }
+  }
+  if (bestGov) rows.push(bestGov);
+  rows.sort((a, b) => b.score - a.score);
+  return { top: rows.slice(0, 3), best: rows[0] || null, all: rows };
+}
+
+function rankCandidatesFor(s, fid, type, key, includeAssigned = false) {
+  return V(s.people)
+    .filter(p => enlisted(p, fid) && (includeAssigned || !post(s, fid, p.id)) && (type !== 'commander' || (p.slots?.将略 || 0) >= 1))
+    .map(p => ({ p, fit: scoreForRole(s, fid, p, type, key), vol: personVolatility(s, fid, p), curPost: post(s, fid, p.id) }))
+    .sort((a, b) => b.fit.score - a.fit.score || (b.p.loyalty || 0) - (a.p.loyalty || 0));
 }
 
 function pacifyPerson(s, fid, pid) {
@@ -881,6 +1268,79 @@ function reformCity(s, fid, cid, action) {
 }
 
 const eligiblePool = s => V(s.people).filter(p => p.alive && !p.faction_id && globalThis.DB.yearOf(s.t) >= p.start_year);
+
+// --- v2.1 透明礼聘与派系归属预告 ---
+function hireProfile(s, fid, pid) {
+  const f = s.factions[fid];
+  const p = s.people[pid];
+  const baseFail = reason => ({
+    canHire: false, blockReason: reason, cost: 0, probeFee: 0, prob: 0,
+    targetWingId: null, targetWingName: '', isNewWing: false, targetWingShare: 0, targetWingMood: null,
+    initLoyalty: 50, factors: [],
+  });
+  if (!f || f.eliminated || f.offmapOnly || f.isForeign) return baseFail('外邦或已退出势力不可延揽');
+  if (!p || !p.alive || p.faction_id || globalThis.DB.yearOf(s.t) < p.start_year) return baseFail('此人当前不在可延揽在野名册');
+
+  const spec = wingSpecForClique(fid, p.clique);
+  const wSum = wingSummary(s, fid);
+  const existing = wSum.find(w => w.id === spec.id);
+  const totalSlots = Object.values(p.slots || {}).reduce((a, b) => a + (Number(b) || 0), 0);
+  const ownsOrigin = s.cities[p.origin]?.owner === fid;
+  const sameProv = !ownsOrigin && ownCities(s, fid).some(c => siteMeta(c).prov && siteMeta(c).prov === siteMeta(p.origin).prov);
+  const cost = Math.round((500 + totalSlots * 90) * (ownsOrigin ? 0.80 : 1.0) * inflMult(s, fid));
+  const probeFee = Math.round(cost * 0.25);
+
+  let blockReason = '';
+  if (p.ethos === '民族气节' && (fid === 'S_WANG' || f.vassalOf === 'F_JP')) blockReason = '民族气节之士拒仕附逆政权';
+  else if (p.ethos === '民族气节' && (f.nationalism || 50) < 45) blockReason = '民族气节之士不仕民气低迷(<45)之政权';
+  else if (p.clique === '中共' && fid !== 'S_CPC' && !(s.unitedFront?.includes(fid) && (s.relations?.[fid]?.S_CPC || 0) >= 20)) blockReason = '政见殊途，非抗日统战友好期间难以延揽';
+  else if (['CC系','元老派'].includes(p.clique) && fid === 'S_CPC' && !s.unitedFront?.includes('S_CPC')) blockReason = '党政路线分歧，非统战期间拒受聘电';
+
+  let prob = 35;
+  const factors = [];
+  const pushF = (label, delta) => { if (delta) { prob += delta; factors.push({ label, delta }); } };
+
+  pushF('法统声望', Math.round(((f.legitimacy || 50) - 50) * 0.45));
+  pushF('民气感召', Math.round(((f.nationalism || 50) - 50) * (p.ethos === '民族气节' ? 0.70 : 0.25)));
+  const dProp = Math.round(cabinetScore(s, fid, '宣传') * 3.5);
+  if (dProp > 0) pushF('宣传总长', dProp);
+
+  if (ownsOrigin) pushF('籍贯实控', 18);
+  else if (sameProv) pushF('同省乡谊', 8);
+
+  if (existing) {
+    if (existing.mood >= 65) pushF(`${existing.name}拥护`, 12);
+    else if (existing.mood < 40) pushF(`${existing.name}受冷落`, -18);
+  }
+  if (f.policies?.regime === '宪政筹备' || f.policies?.press === '兴学开言') pushF('开明纳贤', 8);
+  if (f.policies?.regime === '军政戒严' && p.kind === '文') pushF('戒严掣肘文士', -10);
+
+  if (p.ethos === '实利军阀') {
+    if ((f.silver || 0) >= 10000) pushF('银库丰厚', 10);
+    else if ((f.silver || 0) < 3500) pushF('银库拮据', -12);
+  } else if (p.ethos === '妥协摇摆') {
+    pushF('重聘易致', 8);
+  } else if (p.ethos === '民族气节' && f.system === '督军武人制') {
+    pushF('不喜武人割据', -8);
+  }
+
+  prob = clamp(prob, 12, 95);
+  const initLoyalty = p.ethos === '民族气节' ? 74 : p.ethos === '妥协摇摆' ? 48 : 62;
+  return {
+    canHire: !blockReason,
+    blockReason,
+    cost,
+    probeFee,
+    prob: blockReason ? 0 : prob,
+    targetWingId: spec.id,
+    targetWingName: existing ? existing.name : spec.name,
+    isNewWing: !existing,
+    targetWingShare: existing ? Math.round(existing.share * 100) : 0,
+    targetWingMood: existing ? existing.mood : null,
+    initLoyalty,
+    factors,
+  };
+}
 
 // --- 阶段战略目标（让玩家永远知道“当下在玩什么”） ---
 function getStageObjective(s, fid) {
@@ -1002,18 +1462,19 @@ const setActiveTech = (s, fid, pid) => startProject(s, fid, pid);
 const pickNextAutoTech = () => null;
 
 globalThis.Rules = Object.freeze({
-  CABINET, CAB_SKILL, ROLES, MAX_UNITS, UNIT_TIERS, TACTICAL_GEARS, DOCTRINE_GEARS, GEAR_ITEMS, HEAVY_LEVELS,
+  CABINET, CAB_SKILL, SLOT_META, ETHOS_META, FACTION_MAIN_CLIQUES, CLIQUE_CATALOG, TAG_BONUS, ROLES, MAX_UNITS, UNIT_TIERS, TACTICAL_GEARS, DOCTRINE_GEARS, GEAR_ITEMS, HEAVY_LEVELS,
   grade, unitCap, hasProject, hasTech,
   isAtWar, declareWar, makePeace,
   officesFor, post, freePeople, slotScore, cabinetScore,
-  wingOfPerson, wingById, wingSummary, wingEffects, shiftWingMood, cliqueBalance, isMainClique, leaderAction,
+  personVolatility, scoreForRole, roleSuitability, rankCandidatesFor,
+  wingSpecForClique, syncFactionWings, wingOfPerson, wingById, wingSummary, wingEffects, shiftWingMood, cliqueBalance, isMainClique, leaderAction,
   setPost, setPolicy,
   industrialPower, armsOutput, buyArms,
   canStartProject, startProject, finishProject,
   railKey, railLevel, railCost, canBuildRail, buildRail, citySupplyCap,
   setTaxRate, setCurrency, issueBond, repayBond,
   homeStatus, relocateHome, raiseUnit, refillUnit, resupplyUnit, equipHeavy, upgradeUnit,
-  commissionOfficer, pacifyPerson, reformCity, eligiblePool,
+  commissionOfficer, pacifyPerson, reformCity, eligiblePool, hireProfile,
   getStageObjective,
   // 兼容别名
   equipUnit, setDoctrineGear, researchOutput, gearCap, gearCost, boostTech, setActiveTech, pickNextAutoTech,

@@ -1,7 +1,7 @@
-/* WORLD OS · 民国沙盘 (WOS-ROC v2.0) 双相结算与常识战役叙事引擎
+/* WORLD OS · 民国沙盘 (WOS-ROC v2.1) 双相结算与常识战役叙事引擎
    彻底修复 v1 无法触发战斗（移除 mustGuard 硬阻断、多路攻同城不静默退兵）、
    引入明确外交交战态（告别首季全图乱打）、实耗两档军械与派系观战/倒戈、
-   透明战前预判 forecastBattle() 与图文级战后叙事卡 battles[]。 */
+   透明礼聘成率与派系预告、历史人才出山与按人物标签每季自动派系演进。 */
 (() => {
 'use strict';
 
@@ -116,14 +116,11 @@ function splitFrontage(s, units) {
 function loyaltyState(s, u) {
   const f = s.factions[u.faction_id];
   const p = s.people[u.commander];
-  if (!f || !p || f.isForeign) return { state: 'loyal', mod: 1.0, note: '' };
-  const wid = globalThis.Rules.wingOfPerson(f, p);
-  const w = wid ? globalThis.Rules.wingById(f, wid) : null;
-  const wMood = w ? (w.mood ?? 55) : 60;
-  const loy = p.loyalty ?? 60;
-  if (loy < 22 || wMood < 20) return { state: 'defect', mod: 0.3, note: `${p.name}（${w?.name || p.clique}）极度不满，恐临阵倒戈！` };
-  if (loy < 35 || wMood < 32) return { state: 'passive', mod: 0.55, note: `${p.name}（${w?.name || p.clique}）心怀观望，恐消极作战` };
-  return { state: 'loyal', mod: 1.0, note: '' };
+  if (!f || !p || f.isForeign) return { state: 'loyal', mod: 1.0, defectProb: 0, passiveProb: 0, note: '' };
+  const v = globalThis.Rules.personVolatility(s, u.faction_id, p);
+  if (v.level === 'danger') return { state: 'defect', mod: 0.3, defectProb: v.defectProb, passiveProb: v.passiveProb, note: `${p.name}（${p.ethos}）临阵倒戈风险 ${v.defectProb}%！` };
+  if (v.level === 'watch' && v.passiveProb > 0) return { state: 'passive', mod: 0.55, defectProb: 0, passiveProb: v.passiveProb, note: `${p.name}（${p.ethos}）消极观望风险 ${v.passiveProb}%` };
+  return { state: 'loyal', mod: 1.0, defectProb: 0, passiveProb: 0, note: '' };
 }
 
 function isFortifiedCity(city) {
@@ -173,6 +170,8 @@ function calcSidePower(s, units, opts = {}) {
     totalP += u.soldiers * (0.45 + 0.55 * eq) * tierMult * (0.76 + u.xp * 0.0055 + mod + natBonus + polAtk + projMod + homeMod + supplyMod + hf + wingEff.milMod) * loyInfo.mod * shortPen;
   }
 
+  const staffMod = Math.min(0.09, globalThis.Rules.cabinetScore(s, fid, '参谋') * 0.015);
+  totalP *= (1 + staffMod);
   let noHeavyPen = false;
   if (!def && wall && isFortifiedCity(city) && !hasHeavy) {
     totalP *= 0.78; // 攻坚城全无重炮：实打实受挫
@@ -355,6 +354,14 @@ function validate(s, fid, o, prior = []) {
   if (o.kind === 'hire') {
     if (!onMap(s, fid)) return '无据点势力不可延揽人物';
     if (!globalThis.Rules.eligiblePool(s).some(p => p.id === o.pid)) return '此人不在当前在野名册';
+    const priorHires = (prior || []).filter(x => x.kind === 'hire');
+    if (priorHires.some(x => x.pid === o.pid)) return '本季已向该人发出聘电';
+    const lim = hireLimit(s, fid);
+    if (priorHires.length >= lim) return `本季延揽名额已满（上限 ${lim} 人/季）`;
+    const prof = globalThis.Rules.hireProfile(s, fid, o.pid);
+    if (!prof.canHire) return prof.blockReason;
+    const reserved = priorHires.reduce((acc, x) => acc + (globalThis.Rules.hireProfile(s, fid, x.pid)?.cost || 0), 0);
+    if ((s.factions[fid].silver || 0) < reserved + prof.cost) return `银元不足（礼聘需 ${prof.cost} 银元）`;
     return '';
   }
 
@@ -469,11 +476,13 @@ function plan(s, fid) {
     }
   }
 
-  if (!f.isForeign && draw(s, 'hire', fid) < 0.35) {
-    const pool = globalThis.Rules.eligiblePool(s);
-    if (pool.length && spare > 1400) {
-      const pick = pool.slice().sort((a, b) => draw(s, 'h', fid, b.id) - draw(s, 'h', fid, a.id))[0];
-      if (pick) ord.push({ kind: 'hire', pid: pick.id });
+  if (!f.isForeign && draw(s, 'hire', fid) < 0.35 && hireLimit(s, fid) > 0) {
+    const pool = globalThis.Rules.eligiblePool(s)
+      .map(p => ({ p, prof: globalThis.Rules.hireProfile(s, fid, p.id) }))
+      .filter(x => x.prof.canHire && x.prof.prob >= 45 && spare >= x.prof.cost + 1500);
+    if (pool.length) {
+      const pick = pool.sort((a, b) => (b.prof.prob + draw(s, 'h', fid, b.p.id) * 15) - (a.prof.prob + draw(s, 'h', fid, a.p.id) * 15))[0];
+      if (pick) ord.push({ kind: 'hire', pid: pick.p.id });
     }
   }
   return ord;
@@ -599,8 +608,15 @@ function resolve(input, playerOrders = [], overrides = {}) {
       if (o.kind === 'hire') hires.push([fid, o.pid]);
       if (o.kind === 'train') {
         const gain = hasProj(s, fid, 'P_ACADEMY') ? 14 : 8;
-        o.units.forEach(id => { const u = s.units[id]; if (u) u.xp = Math.min(100, u.xp + gain); });
-        if (fid === me) note(`整训 · ${o.units.map(id => s.units[id]?.name).join('、')} 熟练 +${gain}`);
+        let hasLocalAcad = false;
+        o.units.forEach(id => {
+          const u = s.units[id];
+          if (!u) return;
+          const bonus = globalThis.DB.sites[u.location]?.tags?.includes('军校') ? 3 : 0;
+          if (bonus) hasLocalAcad = true;
+          u.xp = Math.min(100, u.xp + gain + bonus);
+        });
+        if (fid === me) note(`整训 · ${o.units.map(id => s.units[id]?.name).join('、')} 熟练 +${gain}${hasLocalAcad ? '（军校驻地+3）' : ''}`);
       }
       if (o.kind === 'march') {
         const reach = reachableTargets(s, fid, o.from).find(x => x.to === o.to);
@@ -635,10 +651,11 @@ function resolve(input, playerOrders = [], overrides = {}) {
           if (oldM) globalThis.Rules.declareWar(s, fid, oldM);
           logMsg(`正式脱离节制自立，民气大振（+10）。`);
         } else if (o.action === '通电交好') {
-          const gain = 14 + Math.floor(rnd('dip', fid, o.to) * 8);
+          const dipSk = globalThis.Rules.cabinetScore(s, fid, '外交');
+          const gain = 14 + Math.min(6, Math.round(dipSk)) + Math.floor(rnd('dip', fid, o.to) * 8);
           s.relations[fid][o.to] = clip(rel + gain, -100, 100);
           s.relations[o.to][fid] = s.relations[fid][o.to];
-          logMsg(`对方复电致意，友好度提升至 ${s.relations[fid][o.to]}。`);
+          logMsg(`对方复电致意，友好度提升至 ${s.relations[fid][o.to]}${dipSk >= 1 ? `（外交总长+${Math.min(6, Math.round(dipSk))}）` : ''}。`);
         } else if (o.action === '采购外械') {
           const gear = globalThis.DB.factionsMeta[o.to]?.gear;
           const disc = hasProj(s, fid, 'P_DIPLO') ? 0.75 : 1.0;
@@ -663,7 +680,8 @@ function resolve(input, playerOrders = [], overrides = {}) {
             logMsg(`获批外债贷款 ${amt} 银元（记债 4,000，通胀 +4%）。`);
           }
         } else if (o.action === '缔结停战') {
-          const prob = clip(0.45 + rel * 0.008 + f.legitimacy * 0.003, 0.2, 0.92);
+          const dipSk = globalThis.Rules.cabinetScore(s, fid, '外交');
+          const prob = clip(0.45 + rel * 0.008 + f.legitimacy * 0.003 + dipSk * 0.03, 0.2, 0.95);
           if (rnd('truce', fid, o.to) < prob) {
             globalThis.Rules.makePeace(s, fid, o.to, 8);
             logMsg(`达成 8 季停战协定！`);
@@ -676,7 +694,8 @@ function resolve(input, playerOrders = [], overrides = {}) {
             logMsg(`达成共御外侮默契，加入抗日民族统一战线！`);
           } else logMsg(`对方尚存疑虑（需友好≥10）。`);
         } else if (o.action === '奉正朔附庸') {
-          if (f.legitimacy + rel > 68 && ownCities(s, fid) >= ownCities(s, o.to)) {
+          const dipSk = globalThis.Rules.cabinetScore(s, fid, '外交');
+          if (f.legitimacy + rel + dipSk * 3 > 68 && ownCities(s, fid) >= ownCities(s, o.to)) {
             tgt.vassalOf = fid;
             globalThis.Rules.makePeace(s, fid, o.to, 16);
             logMsg(`通电服从节制，奉正朔为附庸！`);
@@ -685,26 +704,47 @@ function resolve(input, playerOrders = [], overrides = {}) {
           const p = s.people[o.pid];
           if (!p || p.faction_id !== o.to) logMsg(`目标人物已变动。`);
           else if (p.loyalty > 58) logMsg(`${p.name}拒不听信，密电无功。`);
-          else if (rnd('subvert', fid, o.pid) < clip(0.32 + (58 - p.loyalty) * 0.02, 0.15, 0.85)) {
-            const oldF = p.faction_id;
-            p.faction_id = fid; p.loyalty = 64; p.role = '待任';
-            for (const u of V(s.units)) if (u.commander === p.id && u.faction_id === oldF) u.faction_id = fid;
-            logMsg(`策反成功！${p.name}率部倒戈归附！`);
-          } else logMsg(`${p.name}尚在观望，未敢轻动。`);
+          else {
+            const em = globalThis.Rules.ETHOS_META?.[p.ethos] || { subvertMod: 0 };
+            const subProb = clip(0.32 + (58 - p.loyalty) * 0.02 + (em.subvertMod || 0), 0.08, 0.92);
+            if (rnd('subvert', fid, o.pid) < subProb) {
+              const oldF = p.faction_id;
+              p.faction_id = fid; p.loyalty = 64; p.role = '待任';
+              for (const u of V(s.units)) if (u.commander === p.id && u.faction_id === oldF) u.faction_id = fid;
+              globalThis.Rules.syncFactionWings(s, oldF);
+              globalThis.Rules.syncFactionWings(s, fid);
+              logMsg(`策反成功！${p.name}（${p.clique}）率部倒戈归附！`);
+            } else logMsg(`${p.name}尚在观望，未敢轻动（策反估率 ${round(subProb*100)}%）。`);
+          }
         }
       }
     }
   }
 
-  // 4. 延揽结算
+  // 4. 延揽结算（礼聘费 + 成率校验 + 竞争排序 + 入籍自动归入/新立派系）
   const hireByPid = {};
   for (const [fid, pid] of hires) (hireByPid[pid] ??= []).push(fid);
   for (const [pid, fids] of E(hireByPid)) {
     const p = s.people[pid];
     if (!p || p.faction_id) continue;
-    const best = fids.slice().sort((a, b) => (s.factions[b].legitimacy + s.factions[b].nationalism) - (s.factions[a].legitimacy + s.factions[a].nationalism))[0];
-    p.faction_id = best; p.status = '在职'; p.role = '待任'; p.loyalty = 66;
-    if (best === me) note(`延揽 · 名士【${p.name}】（${p.clique}）应电归幕`, true);
+    const bidders = fids
+      .map(fid => ({ fid, prof: globalThis.Rules.hireProfile(s, fid, pid) }))
+      .filter(x => x.prof.canHire && (s.factions[x.fid].silver || 0) >= x.prof.cost);
+    if (!bidders.length) continue;
+    const bidScore = x => x.prof.prob + (s.factions[x.fid].legitimacy + s.factions[x.fid].nationalism) * 0.25 + globalThis.Rules.cabinetScore(s, x.fid, '宣传') * 4;
+    bidders.sort((a, b) => bidScore(b) - bidScore(a) || a.fid.localeCompare(b.fid));
+    const { fid: best, prof } = bidders[0];
+    const ok = rnd('hire_ok', pid, best) < (prof.prob / 100);
+    if (ok) {
+      s.factions[best].silver = Math.max(0, (s.factions[best].silver || 0) - prof.cost);
+      p.faction_id = best; p.status = '在职'; p.role = '待任'; p.loyalty = prof.initLoyalty;
+      globalThis.Rules.syncFactionWings(s, best);
+      globalThis.Rules.shiftWingMood(s, best, { [prof.targetWingId]: 2 });
+      if (best === me) note(`延揽成功 · 耗银 ${prof.cost} 礼聘【${p.name}】（${p.clique} → ${prof.isNewWing ? '新立' : '归入'}「${prof.targetWingName}」）入幕！`, true);
+    } else {
+      s.factions[best].silver = Math.max(0, (s.factions[best].silver || 0) - prof.probeFee);
+      if (best === me) note(`延揽未果 · 【${p.name}】婉拒聘电（成率 ${prof.prob}%，耗礼使费 ${prof.probeFee} 银元）`);
+    }
   }
 
   // 5. 续围军自动延续
@@ -782,12 +822,14 @@ function resolve(input, playerOrders = [], overrides = {}) {
       let passiveEvent = '', defectEvent = '';
       if (!s.factions[atkFid]?.isForeign && atkCmdObj) {
         const ls = loyaltyState(s, atkLead);
-        if (ls.state === 'defect' && rnd('def', dest, atkFid) < 0.55) {
+        if (ls.state === 'defect' && rnd('def', dest, atkFid) < (ls.defectProb / 100)) {
           defectEvent = `${atkCmdObj.name}因不满中枢临阵率部倒戈投向${facName(s, curOwner)}`;
           atkLead.faction_id = curOwner;
           atkLead.location = dest;
           atkCmdObj.faction_id = curOwner;
           atkCmdObj.loyalty = 62;
+          globalThis.Rules.syncFactionWings(s, atkFid);
+          globalThis.Rules.syncFactionWings(s, curOwner);
           note(`【惊变】${defectEvent}！`, true);
         } else if (ls.state === 'passive') {
           passiveEvent = `${atkCmdObj.name}心怀不满、按兵观望`;
@@ -941,7 +983,9 @@ function resolve(input, playerOrders = [], overrides = {}) {
     const pOpt = globalThis.DB.policies?.press?.options?.[pol.press] || {};
     const cOpt = globalThis.DB.policies?.conscript?.options?.[pol.conscript] || {};
 
-    f.nationalism = clip((f.nationalism || 50) + (sys.nat_delta || 0) + (rOpt.nat || 0) + (lOpt.nat || 0) + (pOpt.nat || 0) + (cOpt.nat || 0), 10, 100);
+    const propSk = globalThis.Rules.cabinetScore(s, fid, '宣传');
+    const intSk = globalThis.Rules.cabinetScore(s, fid, '内政');
+    f.nationalism = clip((f.nationalism || 50) + (sys.nat_delta || 0) + (rOpt.nat || 0) + (lOpt.nat || 0) + (pOpt.nat || 0) + (cOpt.nat || 0) + (propSk >= 4 ? 1 : 0), 10, 100);
     f.stability = clip((f.stability || 60) + (rOpt.stab || 0) + (lOpt.stab || 0) + (pOpt.stab || 0) + (cOpt.stab || 0), 10, 100);
     f.legitimacy = clip((f.legitimacy || 50) + (rOpt.legit || 0) + (pOpt.legit || 0) + (hasProj(s, fid, 'P_DIPLO') ? 2 : 0), 10, 100);
 
@@ -950,13 +994,8 @@ function resolve(input, playerOrders = [], overrides = {}) {
     if (hasProj(s, fid, 'P_BANK')) inflDelta -= 2;
     f.inflation = clip((f.inflation || 0) + inflDelta, 0, 80);
 
-    // 派系态度按经济政治现状真实漂移
     const wingEff = globalThis.Rules.wingEffects(s, fid);
-    if (f.inflation >= 18) globalThis.Rules.shiftWingMood(s, fid, { fin: -3 });
-    if (f.nationalism >= 72) globalThis.Rules.shiftWingMood(s, fid, { left: 2 });
-    if (f.nationalism < 40) globalThis.Rules.shiftWingMood(s, fid, { left: -3 });
-
-    const autoDrift = (rOpt.auto || 0) + (lOpt.auto || 0) + (hasProj(s, fid, 'P_UNIFY') ? -2 : 0) + wingEff.localLeak;
+    const autoDrift = (rOpt.auto || 0) + (lOpt.auto || 0) + (hasProj(s, fid, 'P_UNIFY') ? -2 : 0) + (intSk >= 4 ? -1 : 0) + wingEff.localLeak;
     const resMult = sys.reserve * (rOpt.res || 1) * (lOpt.res || 1) * (cOpt.res || 1) * (hasProj(s, fid, 'P_MOBILIZE') ? 1.35 : 1);
     for (const cid of ownCities(s, fid)) {
       const c = s.cities[cid];
@@ -975,6 +1014,34 @@ function resolve(input, playerOrders = [], overrides = {}) {
   if (s.battleHistory.length > 20) s.battleHistory.length = 20;
 
   s.t += 1;
+
+  // 9.5 历史人物适龄出山 + 按在籍人物标签每季自动演进势力内派系
+  const newYr = globalThis.DB.yearOf(s.t);
+  for (const p of V(s.people)) {
+    if (!p.alive || p.status !== '未出山' || newYr < p.start_year) continue;
+    const pm = globalThis.DB.peopleMeta[p.id];
+    if (pm?.init_fac && s.factions[pm.init_fac] && !s.factions[pm.init_fac].eliminated && !s.factions[pm.init_fac].offmapOnly) {
+      p.faction_id = pm.init_fac;
+      p.status = '在职';
+      p.role = '待任';
+      p.loyalty = p.ethos === '妥协摇摆' ? 46 : p.ethos === '实利军阀' ? 64 : 78;
+      if (pm.init_fac === me) note(`人才出山 · 【${p.name}】（${p.clique}·${p.ethos}）归入本方名册`, true);
+    } else {
+      p.status = '在野';
+      p.role = '在野';
+    }
+  }
+  for (const fid of activeOnMap(s)) {
+    if (s.factions[fid].isForeign) continue;
+    const wSync = globalThis.Rules.syncFactionWings(s, fid, { quarterly: true });
+    if (fid === me) {
+      if (wSync.added.length) note(`派系演进 · 因在籍人物变动，势力内新立派系：${wSync.added.join('、')}`, true);
+      if (wSync.removed.length) note(`派系演进 · ${wSync.removed.join('、')}已无在籍代表，自行消散`);
+      for (const w of (s.factions[me].wings || [])) {
+        if (w.mood < 35) note(`【派系告警】${w.name}态度跌至 ${w.mood}（${w.deltaNote}），慎防通电发难`, true);
+      }
+    }
+  }
 
   // 10. 阶段目标达标自动授奖与推进
   const stage = globalThis.Rules.getStageObjective(s, me);
